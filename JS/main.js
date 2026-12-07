@@ -82,6 +82,7 @@
 })();
 
 document.addEventListener('DOMContentLoaded', function() {
+    const basePath = window.location.pathname.indexOf('/pages/') !== -1 ? '../' : '';
     const loginForm = document.getElementById('login-form');
     const getSiemUsers = window.SiemAuth.getUsers;
     const saveSiemUsers = window.SiemAuth.saveUsers;
@@ -135,7 +136,7 @@ document.addEventListener('DOMContentLoaded', function() {
             sessionStorage.setItem('miniSiemRole', account.role);
             sessionStorage.setItem('miniSiemUsername', account.username);
             sessionStorage.setItem('miniSiemLoginAt', new Date().toISOString());
-            window.location.assign(dest);
+            window.location.assign(basePath + dest);
         });
 
         loginForm.querySelectorAll('input').forEach(function(input) {
@@ -160,16 +161,16 @@ document.addEventListener('DOMContentLoaded', function() {
             sessionStorage.removeItem('miniSiemRole');
             sessionStorage.removeItem('miniSiemUsername');
             sessionStorage.removeItem('miniSiemLoginAt');
-            window.location.replace('login.html');
+            window.location.replace(basePath + 'login.html');
             return;
         }
     }
 
     function homeFor(r) {
-        return r === 'admin'   ? 'index.html'
+        return basePath + (r === 'admin'   ? 'index.html'
              : r === 'manager' ? 'manager-dashboard.html'
              : r === 'soc'     ? 'soc-dashboard.html'
-             : 'login.html';
+             : 'login.html');
     }
 
     if (accessLevel === 'admin' && role !== 'admin') {
@@ -189,7 +190,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (accessLevel === 'authenticated') {
         if (!role || role === 'guest') {
-            window.location.replace('login.html');
+            window.location.replace(basePath + 'login.html');
             return;
         }
         window.location.replace(homeFor(role));
@@ -215,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function() {
             sessionStorage.removeItem('miniSiemRole');
             sessionStorage.removeItem('miniSiemUsername');
             sessionStorage.removeItem('miniSiemLoginAt');
-            window.location.assign('login.html');
+            window.location.assign(basePath + 'login.html');
         });
     });
 
