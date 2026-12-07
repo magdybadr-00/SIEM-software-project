@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090909">
+    <title>Sign in | OBSIDIAN SIEM</title>
+    <link rel="stylesheet" href="CSS/style.css">
+</head>
+
+<body class="auth-body">
+    <main class="auth-page">
+        <aside class="auth-aside">
+            <a class="auth-brand" href="login.html">
+                <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">
+                        <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" />
+                        <circle cx="12" cy="12" r="3.2" />
+                        <circle class="brand-eye-pupil" cx="12" cy="12" r="1.15" />
+                        <path class="brand-eye-scan" d="M15.2 15.2 18 18" />
+                    </svg></span>
+                <span>OBSIDIAN SIEM</span>
+            </a>
+            <div class="auth-copy">
+                <div class="eyebrow">Security operations</div>
+                <h1>Stay focused on what matters.</h1>
+                <p>Monitor authentication activity, investigate alerts, and keep a clear view of your security posture.
+                </p>
+                <div class="auth-feature">
+                    <span class="auth-feature-mark">✓</span>
+                    <span>One workspace for your security operations</span>
+                </div>
+            </div>
+            <div class="auth-footer">OBSIDIAN SIEM CONSOLE &nbsp;·&nbsp; DEMO ENVIRONMENT</div>
+        </aside>
+        <section class="auth-main">
+            <div class="auth-form-wrap auth-glass-card">
+                <a class="auth-brand auth-mobile-brand" href="login.html">
+                    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">
+                            <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" />
+                            <circle cx="12" cy="12" r="3.2" />
+                            <circle class="brand-eye-pupil" cx="12" cy="12" r="1.15" />
+                            <path class="brand-eye-scan" d="M15.2 15.2 18 18" />
+                        </svg></span>
+                    <span>OBSIDIAN SIEM</span>
+                </a>
+                <div class="eyebrow">Welcome back</div>
+                <h2>Sign in to your account</h2>
+                <p class="auth-intro">Enter your credentials to access the security console.</p>
+                <div id="login-message" class="form-message" role="alert" aria-live="polite"></div>
+                <form id="login-form" class="auth-form">
+                    <div class="field">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" placeholder="Enter your username"
+                            autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" placeholder="Enter your password"
+                            autocomplete="current-password" required>
+                    </div>
+                    <div class="form-row">
+                        <span>Use your assigned account credentials.</span>
+                        <span>Demo access</span>
+                    </div>
+                    <button type="submit" class="button button-primary auth-submit">Sign in <span
+                            aria-hidden="true">→</span></button>
+                </form>
+                <div class="demo-hint demo-hint-box" style="margin-top:1.2rem;"><strong>Demo accounts</strong><br>Admin: admin / 123 &nbsp;·&nbsp;
+                    Manager: manager / 123 &nbsp;·&nbsp; SOC Analyst: soc / 123</div>
+            </div>
+        </section>
+    </main>
+    <script src="JS/main.js"></script>
+</body>
+
+</html>
