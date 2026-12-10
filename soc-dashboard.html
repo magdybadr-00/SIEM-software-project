@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090909">
     <meta name="description" content="OBSIDIAN SIEM SOC Analyst dashboard — monitor, investigate, and respond to security alerts.">
     <title>SOC Dashboard | OBSIDIAN SIEM</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="styles.css">
     <style>
         :root {
             --soc-accent:  #a3a3a3;
@@ -255,7 +255,7 @@
         <div class="sidebar-bottom">
             <div class="sidebar-status">
                 <span class="status-orbit" aria-hidden="true"><span></span></span>
-                <div><strong>Demo environment</strong><small>UTC: <time data-live-clock>2026-10-20 00:00:00</time></small></div>
+                <div><strong>Live MySQL Environment</strong><small>UTC: <time data-live-clock>2026-10-20 00:00:00</time></small></div>
                 <span class="live-dot" aria-label="Live"></span>
             </div>
             <a class="profile-card logout-link" href="login.html">
@@ -484,7 +484,7 @@
                     </div>
                 </section>
 
-                <footer class="page-footer"><span><span class="live-dot"></span> Data refreshes automatically</span><span>OBSIDIAN SIEM SOC Console <span class="footer-separator">·</span> Demo environment</span></footer>
+                <footer class="page-footer"><span><span class="live-dot"></span> Data refreshes automatically</span><span>OBSIDIAN SIEM SOC Console <span class="footer-separator">·</span> Live MySQL Environment</span></footer>
             </section>
 
             <!-- ═══════════════════════════════ SECURITY ALERTS ════════════════════════════ -->
@@ -552,7 +552,7 @@
                         <div id="full-alert-empty" class="empty-row">No alerts match your search.</div>
                     </div>
                 </section>
-                <div class="table-muted">Demo data · Alert actions update this page only.</div>
+                <div class="table-muted">Live MySQL Data · Alert actions update this page only.</div>
             </section>
 
             <!-- ═══════════════════════════════ INVESTIGATE ═══════════════════════════════ -->
@@ -863,7 +863,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="js/main.js"></script>
+<script src="JS/main.js"></script>
 <script>
 (function () {
     'use strict';
@@ -3004,6 +3004,94 @@
             showToast('✓ Incident report filed successfully.');
         });
     }
+})();
+</script>
+<script>
+(function() {
+    function esc(v) {
+        var d = document.createElement('div');
+        d.textContent = v == null ? '' : String(v);
+        return d.innerHTML;
+    }
+
+    async function syncSocWithMySQL() {
+        try {
+            const res = await fetch('api/dashboard_data.php');
+            const data = await res.json();
+            if (data.status !== 'success') return;
+
+            const alerts = data.alerts || [];
+            const m = data.metrics || {};
+            const openCount = alerts.filter(a => a.status === 'OPEN').length;
+            const tpCount = alerts.filter(a => a.status === 'CONFIRMED').length;
+
+            ['dash-open', 'al-open', 'nav-open-count'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(openCount);
+            });
+            ['dash-tp', 'al-tp'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(tpCount);
+            });
+
+            const tbody = document.querySelector('#full-alerts-table tbody');
+            if (tbody) {
+                tbody.innerHTML = '';
+                alerts.forEach(alert => {
+                    const isOpen = alert.status === 'OPEN';
+                    const sev = alert.severity || 'Medium';
+                    const sevClass = (sev === 'CRITICAL' || sev === 'HIGH' || sev === 'High') ? 'badge-danger' : 'badge-warning';
+                    const tr = document.createElement('tr');
+                    tr.dataset.searchable = '';
+                    tr.innerHTML =
+                        '<td class="table-primary mono">' + esc(alert.alert_uid) + '</td>' +
+                        '<td><strong>' + esc(alert.title) + '</strong> <small style="color:#9ca3af;">(' + esc(alert.mitre_tactic || 'AI') + ' · ' + esc(alert.ai_confidence) + '%)</small></td>' +
+                        '<td class="mono">' + esc(alert.source_ip || '-') + '</td>' +
+                        '<td class="mono">' + esc(alert.host || '-') + '</td>' +
+                        '<td><span class="badge ' + sevClass + '">' + esc(sev) + '</span></td>' +
+                        '<td><span class="badge ' + (isOpen ? 'badge-warning' : 'badge-success') + '">' + esc(alert.status) + '</span></td>' +
+                        '<td class="mono">' + esc(alert.created_at) + '</td>' +
+                        '<td><button type="button" class="classif-btn tp-btn ' + (!isOpen ? 'active' : '') + '" data-soc-tp="' + esc(alert.alert_uid) + '">TP</button> <button type="button" class="classif-btn fp-btn" data-soc-fp="' + esc(alert.alert_uid) + '">FP</button></td>' +
+                        '<td>' + (isOpen ? '<button type="button" class="table-action" data-soc-resolve="' + esc(alert.alert_uid) + '">Mark resolved</button>' : '✓ Resolved') + '</td>';
+                    tbody.appendChild(tr);
+                });
+
+                tbody.querySelectorAll('[data-soc-tp], [data-soc-resolve]').forEach(btn => {
+                    btn.addEventListener('click', async function() {
+                        const uid = btn.dataset.socTp || btn.dataset.socResolve;
+                        await fetch('api/alert_action.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'UPDATE_ALERT_STATUS', alert_uid: uid, status: 'CONFIRMED' })
+                        });
+                        syncSocWithMySQL();
+                    });
+                });
+
+                tbody.querySelectorAll('[data-soc-fp]').forEach(btn => {
+                    btn.addEventListener('click', async function() {
+                        const uid = btn.dataset.socFp;
+                        await fetch('api/alert_action.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'UPDATE_ALERT_STATUS', alert_uid: uid, status: 'FALSE_POSITIVE' })
+                        });
+                        syncSocWithMySQL();
+                    });
+                });
+            }
+        } catch (e) { console.error('SOC MySQL sync error:', e); }
+    }
+
+    const refreshBtn = document.getElementById('soc-refresh');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', async function() {
+            await syncSocWithMySQL();
+        });
+    }
+
+    syncSocWithMySQL();
+    setInterval(syncSocWithMySQL, 3000);
 })();
 </script>
 </body>
