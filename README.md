@@ -1,90 +1,111 @@
 # OBSIDIAN SIEM
 
-A frontend **Security Information and Event Management (SIEM)** console prototype built with HTML, CSS, and vanilla JavaScript. OBSIDIAN SIEM provides role-based workspaces for **System Administrators**, **Security Operations Managers**, and **SOC Analysts**, backed by browser `sessionStorage` and `localStorage` for demo state persistence.
+A full-stack **Security Information and Event Management (SIEM)** platform built with **HTML, CSS, Vanilla JavaScript, PHP 8 (PDO), MySQL/MariaDB**, an automated **sliding-window correlation and SOAR containment engine**, and **server-side Gemini AI** integration.
 
-> **Note:** This project is a client-side prototype using illustrative telemetry and browser storage (`localStorage` / `sessionStorage`). It does not connect to a live backend or real network infrastructure.
+OBSIDIAN SIEM provides role-governed security operations workspaces for **System Administrators**, **SOC Managers**, and **SOC Analysts**, backed by persistent relational storage and an immutable database audit trail.
 
 ---
 
-## Demo Accounts
+## Key Capabilities
 
-Sign in through [`login.html`](login.html) using any of the built-in accounts:
+- **Role-Restricted User Governance (RBAC):**
+  - Public self-registration is disabled (`POST api/register.php` returns HTTP `403`).
+  - **Administrators** can create, configure, deactivate, and reactivate `ADMIN`, `MANAGER`, and `SOC_ANALYST` accounts.
+  - **SOC Managers** are strictly restricted to creating, managing, and deactivating `SOC_ANALYST` accounts only (enforced in both UI and PHP APIs).
+  - Account removal uses soft deactivation (`status = 'DEACTIVATED'`), immediately revoking active sessions while preserving `audit_trail` and incident history.
+- **Automated Correlation & Guarded SOAR Pipeline:**
+  - **Sliding-Window Correlation:** Counts matching events from the same source IP within `time_window_sec` against `threshold_count` before firing an alert (e.g., 5 failed SSH attempts in 60s).
+  - **Cooldown Deduplication:** Consolidates repeat triggers into the active incident (`event_count`, `last_seen`) during `cooldown_sec`.
+  - **Workload-Balanced Auto-Assignment:** Automatically assigns new `HIGH` and `CRITICAL` alerts to the active `SOC_ANALYST` with the lowest open-alert count.
+  - **Guarded Auto-Blocking with TTL:** Automatically blocks high-confidence attacker IPs (`blocked_ips`) with automatic expiration (`expires_at`), while protecting trusted IPs in `safe_allowlist_ips`.
+- **Server-Side Gemini AI Integration:**
+  - **AI Incident Triage (`api/ai/triage.php`):** Generates structured root-cause analysis, MITRE ATT&CK mapping, false-positive risk, and containment playbooks saved to `alerts.ai_playbook_json`.
+  - **Natural-Language Query Translation (`api/ai/query.php`):** Translates plain-English questions into OBSIDIAN filter tokens (e.g., `severity:CRITICAL host:prod-db-01`).
+  - **Executive AI Briefings (`api/ai/report.php`):** Synthesizes management posture summaries strictly from live MySQL telemetry metrics.
+- **Immutable Audit Trail:** MySQL triggers (`prevent_audit_update`, `prevent_audit_delete`) enforce append-only integrity on `audit_trail`.
 
-| Role | Username | Password | Default Landing Page | Notes |
+---
+
+## Default Accounts
+
+Sign in through [`login.html`](login.html) using the seeded accounts (all use password **`123`** by default):
+
+| Role | Username | Password | Default Landing Page | Permissions Scope |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `123` | [`index.html`](index.html) | Root admin; cannot be deactivated |
-| **Manager** | `manager` | `123` | [`manager-dashboard.html`](manager-dashboard.html) | Operations Manager console |
-| **SOC Analyst** | `soc` | `123` | [`soc-dashboard.html`](soc-dashboard.html) | Primary SOC Analyst workspace |
-| **SOC Analyst** | `saliem` | `123` | [`soc-dashboard.html`](soc-dashboard.html) | Active analyst account |
-| **SOC Analyst** | `analyst_03` | `123` | [`soc-dashboard.html`](soc-dashboard.html) | Active analyst account |
-| **SOC Analyst** | `analyst_02` | `123` | — | Starts `Inactive` (blocked until activated by Admin) |
-
-Accounts with an unrecognized or unassigned role are routed to [`no-access.html`](no-access.html).
+| **Admin** | `admin` | `123` | [`index.html`](index.html) | Full platform governance, user CRUD (all roles), rule & SOAR tuning |
+| **Manager** | `manager` | `123` | [`manager-dashboard.html`](manager-dashboard.html) | Incident delegation, AI/live executive reports, `SOC_ANALYST` provisioning |
+| **SOC Analyst** | `soc` | `123` | [`soc-dashboard.html`](soc-dashboard.html) | Log discovery, AI triage, incident containment, escalation & reporting |
 
 ---
 
-## Features by Role
+## Workspaces by Role
 
 ### 1. Admin Console (`index.html`)
-- **System Health:** Monitors engine status, simulated events/sec (EPS), storage usage, index queue, connector health, and ingestion pipeline bars.
-- **Users & Roles:** View all accounts, provision new users (persisted in `localStorage` under `siem_users`), and activate/deactivate accounts to immediately allow or block sign-in.
-- **Detection Rules:** Manage 12 default MITRE ATT&CK-mapped correlation rules (`siem_detection_rules`), toggle rules on/off, add new rules, and trigger simulated rule recompilation.
-- **Data Sources:** Inspect configured log ingestion connectors (Windows DC, FortiGate, AWS WAF, CrowdStrike EDR, AWS CloudTrail, Proofpoint, Cisco AnyConnect VPN).
-- **Audit Trail:** Tamper-evident activity log (`siem_audit_trail`) capturing logins, failed logins, user provisioning, rule changes, assignments, and report actions with actor filtering and search.
+- **Operations Overview:** Real-time KPIs (open alerts, total logs, blocked IPs, active rules), alert queue, live audit feed, rule toggles, and SOAR block table.
+- **User Accounts:** Provision new users with custom username, password, shift, and role (`ADMIN` / `MANAGER` / `SOC_ANALYST`), search operators, and deactivate/reactivate accounts.
+- **Automation & Rules:** Toggle live stream, SOAR auto-blocking, auto-assignment, AI auto-triage, edit protected `safe_allowlist_ips`, and tune per-rule correlation thresholds, windows, and block TTLs.
 
 ### 2. Manager Console (`manager-dashboard.html`)
-- **Executive Overview:** High-level KPIs, event throughput, and SLA metrics.
-- **Investigate & Assign:** Expandable incident detail drawers and a modal to assign alerts to SOC analysts with priority levels and notes.
-- **Generate Reports:** Pre-built report templates (Executive Posture Brief, SOC SLA & MTTD/MTTR, ISO 27001 & SOC 2 Access Audit, Threat Landscape & MITRE ATT&CK) with preview and export actions.
-- **Audit Access & Manage Roles:** Audit review and RBAC permission toggles logged to the shared audit trail.
+- **Executive KPIs & Threat Breakdown:** Monitors open alerts, active investigations, confirmed true positives, false positives, and active analyst availability.
+- **Triage & Delegate Alerts:** Inspect alert telemetry/AI playbooks and assign incidents with priority levels and notes to active SOC Analysts.
+- **Manage SOC Analysts:** Create new `SOC_ANALYST` accounts, assign shifts, update analyst permissions, and deactivate/reactivate analysts.
+- **Generate Reports:** Compile live database telemetry summaries or generate **Gemini AI Executive Briefings**.
 
 ### 3. SOC Analyst Workspace (`soc-dashboard.html`)
-- **Dashboard & Security Alerts:** Monitor open incidents, mark alerts as **True Positive** or **False Positive**, and resolve alerts.
-- **Investigate:** Interactive Discover-style log explorer featuring query search, time-range presets (`15m`, `1h`, `24h`, `7d`), drag-to-brush chart time selection, field summary modal, customizable table columns, and a local log file selector.
-- **Respond:** Tactical containment actions (isolate endpoint, block attacker IP, escalate to IR, and interactive SOP checklist).
-- **Report & Improve:** File post-incident summaries with attack pattern tags and rule improvement suggestions.
+- **Overview & Alert Triage:** Review assigned incidents, classify alerts (`CONFIRMED`, `FALSE_POSITIVE`, `RESOLVED`), and trigger one-click Gemini AI playbooks.
+- **Discover Log Explorer:** Search normalized telemetry with filter chips or natural-language **AI Filter**, customize fields/columns, filter by time presets, and import JSON/log files directly into `api/ingest.php`.
+- **Investigate & Respond:** Pivot across correlated hosts/IPs, enforce timed firewall IP blocks, trigger IR escalations (`ESCALATE_ALERT`), and complete SOP checklists.
+- **Incident Reports:** File post-incident reports and detection rule suggestions persisted to `incident_reports`.
 
-For a walkthrough of Admin Console views and terminology, see [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md).
+### Shared Security Views
+- [`logs.html`](logs.html) — Security & authentication telemetry explorer
+- [`alerts.html`](alerts.html) — Standalone incident & alert triage view
+- [`blocked-ips.html`](blocked-ips.html) — Active perimeter blocks, TTL expiry, and manual block/release controls
+- [`profile.html`](profile.html) — Operator session profile and password update (`api/change_password.php`)
+- [`guide.html`](guide.html) — Built-in SIEM operations and field reference manual
 
 ---
 
 ## Project Structure
 
 ```text
-SIEM V1/
-├── .vscode/
-│   └── settings.json           # Live Server configuration (port 5501)
-├── css/
-│   └── styles.css              # OBSIDIAN monochrome glass UI design system
-├── docs/
-│   └── ADMIN_GUIDE.md          # Detailed Administrator Console manual
-├── js/
-│   └── main.js                 # Shared auth, RBAC guards, audit log, search/filter & modal helpers
-├── pages/                      # Standalone secondary admin views
-│   ├── alerts.html             # Standalone Security Alerts table
-│   ├── blocked-ips.html        # Standalone Blocked IPs manager
-│   ├── logs.html               # Standalone Authentication Logs table
-│   └── register.html           # Legacy provisioning page (redirects to login.html)
-├── index.html                  # Admin Console (default entry)
-├── login.html                  # Sign-in page
-├── manager-dashboard.html      # Manager Console
-├── no-access.html              # Pending/unassigned role page
-├── soc-dashboard.html          # SOC Analyst Workspace
-└── README.md                   # Project overview and usage guide
-```
-
----
-
-## Getting Started
-
-Because all routing and storage run directly in the browser, no build step or package installation is required:
-
-1. **VS Code Live Server (Recommended):**
-   - Open the project folder in VS Code.
-   - Right-click [`login.html`](login.html) (or [`index.html`](index.html), which redirects unauthenticated users to `login.html`) and select **Open with Live Server**.
-   - Live Server is preconfigured in [`.vscode/settings.json`](.vscode/settings.json) to use port `5501`.
-2. **Any Static HTTP Server:**
-   ```bash
-   python -m http.server 5501
-   ```
-   Then open `http://localhost:5501/login.html` in your browser.
+obsidian-siem/
+├── api/
+│   ├── ai/
+│   │   ├── query.php               # Natural-language to SIEM filter translation (Gemini)
+│   │   ├── report.php              # Executive AI posture briefing generator (Gemini)
+│   │   └── triage.php              # Structured incident triage & playbook generator (Gemini)
+│   ├── _helpers.php                # Session/DB guard, RBAC, correlation/SOAR engine, Gemini client
+│   ├── alert_action.php            # Triage, assign, IR escalate, manual block/unblock IP
+│   ├── automation_settings.php     # Admin/Manager automation toggles & SOAR allowlist
+│   ├── change_password.php         # Authenticated password update
+│   ├── dashboard_data.php          # Aggregated KPIs, alerts, logs, rules, blocks, analysts, reports
+│   ├── ingest.php                  # Log ingestion API (Session or X-API-Key auth)
+│   ├── login.php                   # Password verification, role normalization & session creation
+│   ├── logout.php                  # Session termination & audit logging
+│   ├── profile.php                 # Active operator profile endpoint
+│   ├── register.php                # Disabled (returns HTTP 403 per RBAC policy)
+│   ├── reports_action.php          # Saves analyst post-incident reports to MySQL
+│   ├── rules_action.php            # Admin detection rule threshold/window/TTL tuning
+│   ├── simulate_attack.php         # Attack burst & correlation simulator (?scenario=brute_force|sqli|powershell|sudo|c2)
+│   ├── users.php                   # Admin/Manager user listing and provisioning
+│   └── users_action.php            # Account activation/deactivation, shift & permission updates
+├── config/
+│   └── db.php                      # PDO MySQL connection & .env loader
+├── CSS/
+│   └── style.css                   # OBSIDIAN dark glass UI design system
+├── JS/
+│   └── main.js                     # Shared auth guard, RBAC UI, live polling, KQL/AI search & inspector
+├── .env                            # Local environment variables (not committed; holds GEMINI_API_KEY)
+├── .htaccess                       # Cache-control headers for HTML/CSS/JS
+├── obsidian_siem.sql               # Complete MariaDB / MySQL 8+ schema & seed data
+├── index.html                      # Admin Console
+├── login.html                      # Sign-in page
+├── manager-dashboard.html          # SOC Manager Console
+├── soc-dashboard.html              # SOC Analyst Workspace
+├── alerts.html                     # Security Alerts page
+├── logs.html                       # Authentication & Security Logs page
+├── blocked-ips.html                # Blocked IPs page
+├── profile.html                    # Operator Profile page
+├── guide.html                      # SIEM Operations Guide
+└── README.md                       # Project documentation
