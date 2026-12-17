@@ -3283,69 +3283,69 @@ body.auth-body {
     will-change: transform, opacity;
 }
 
-/* Broad ambient clouds — faster with wider travel */
+/* Sharper ambient orbs */
 .auth-aurora-orb-1 {
     top: -8vmax;
     right: -8vmax;
-    width: 52vmax;
-    height: 42vmax;
+    width: 40vmax;
+    height: 30vmax;
     background: radial-gradient(
         ellipse at center,
-        rgba(255, 255, 255, 0.24) 0%,
-        rgba(180, 180, 186, 0.11) 42%,
-        transparent 72%
+        rgba(255, 255, 255, 0.20) 0%,
+        rgba(180, 180, 186, 0.08) 38%,
+        transparent 68%
     );
-    filter: blur(58px);
+    filter: blur(16px);
     animation: obsidianOrbOne 8s ease-in-out infinite alternate;
 }
 
 .auth-aurora-orb-2 {
     bottom: -10vmax;
     left: -10vmax;
-    width: 54vmax;
-    height: 44vmax;
+    width: 42vmax;
+    height: 32vmax;
     background: radial-gradient(
         ellipse at center,
-        rgba(212, 212, 216, 0.22) 0%,
-        rgba(96, 96, 102, 0.10) 44%,
-        transparent 74%
+        rgba(212, 212, 216, 0.18) 0%,
+        rgba(113, 113, 122, 0.07) 40%,
+        transparent 70%
     );
-    filter: blur(62px);
+    filter: blur(18px);
     animation: obsidianOrbTwo 10s ease-in-out infinite alternate;
 }
 
-/* Flowing diagonal light ribbons sweeping visibly across the glass card */
+/* Crisp, defined diagonal ribbons */
 .auth-aurora-ribbon-1 {
-    top: 26%;
+    top: 28%;
     left: -15vmax;
     width: 130vmax;
-    height: 15vmax;
+    height: 3.5vmax;
     background: linear-gradient(
         90deg,
         transparent 0%,
-        rgba(161, 161, 170, 0.08) 18%,
-        rgba(255, 255, 255, 0.28) 50%,
-        rgba(113, 113, 122, 0.12) 78%,
+        rgba(200, 200, 206, 0.10) 25%,
+        rgba(255, 255, 255, 0.30) 50%,
+        rgba(200, 200, 206, 0.10) 75%,
         transparent 100%
     );
-    filter: blur(34px);
+    filter: blur(4px);
     transform: rotate(-18deg);
     animation: obsidianRibbonOne 9s ease-in-out infinite alternate;
 }
 
 .auth-aurora-ribbon-2 {
-    top: 52%;
+    top: 54%;
     left: -15vmax;
     width: 130vmax;
-    height: 11vmax;
+    height: 2.5vmax;
     background: linear-gradient(
         90deg,
         transparent 0%,
-        rgba(255, 255, 255, 0.10) 28%,
-        rgba(228, 228, 231, 0.24) 58%,
-        transparent 100%
+        rgba(255, 255, 255, 0.10) 30%,
+        rgba(228, 228, 231, 0.26) 55%,
+        transparent 80%
     );
-    filter: blur(28px);
+    filter: blur(3px);
     transform: rotate(-12deg);
     animation: obsidianRibbonTwo 11s ease-in-out infinite alternate;
 }
@@ -3416,8 +3416,8 @@ body.auth-body {
         rgba(255, 255, 255, 0.03) 40%,
         rgba(14, 14, 16, 0.34) 100%
     );
-    -webkit-backdrop-filter: blur(26px) saturate(135%);
-    backdrop-filter: blur(26px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    backdrop-filter: blur(10px) saturate(120%);
     box-shadow:
         0 28px 80px rgba(0, 0, 0, 0.72),
         0 0 0 1px rgba(255, 255, 255, 0.04),
