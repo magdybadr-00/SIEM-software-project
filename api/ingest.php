@@ -1,11 +1,11 @@
 <?php
 header("Content-Type: application/json; charset=UTF-8");
-require_once "../config/db.php";
+require_once __DIR__ . "/../config/db.php";
 
 $rawInput = file_get_contents("php://input");
 $payload = json_decode($rawInput, true);
 
-if (!$payload) {
+if (!$payload || !is_array($payload)) {
     http_response_code(400);
     echo json_encode(["status" => "error", "message" => "Invalid JSON payload."]);
     exit;
@@ -21,28 +21,41 @@ try {
     $alertsTriggered = [];
     $autonomousActions = [];
 
-    $insertLog = $pdo->prepare("
-        INSERT INTO security_logs (event_time, host, source_ip, username, event_dataset, log_level, message, raw_json)
-        VALUES (NOW(), :host, :source_ip, :username, :dataset, :level, :message, :raw_json)
-    ");
+    $insertLog = $pdo->prepare(
+        "INSERT INTO security_logs (event_time, host, source_ip, username, event_dataset, log_level, message, raw_json)
+         VALUES (NOW(), :host, :source_ip, :username, :dataset, :level, :message, :raw_json)"
+    );
 
-    $insertAlert = $pdo->prepare("
-        INSERT INTO alerts (alert_uid, title, severity, status, host, source_ip, username, mitre_tactic, ai_confidence, ai_summary)
-        VALUES (:uid, :title, :severity, 'OPEN', :host, :source_ip, :username, :mitre, :confidence, :summary)
-    ");
+    $insertAlert = $pdo->prepare(
+        "INSERT INTO alerts (alert_uid, title, severity, status, host, source_ip, username, mitre_tactic, ai_confidence, ai_summary)
+         VALUES (:uid, :title, :severity, 'OPEN', :host, :source_ip, :username, :mitre, :confidence, :summary)"
+    );
 
-    $insertAudit = $pdo->prepare("
-        INSERT INTO audit_trail (actor, action_type, details)
-        VALUES (:actor, :action_type, :details)
-    ");
+    $insertAudit = $pdo->prepare(
+        "INSERT INTO audit_trail (actor, action_type, details)
+         VALUES (:actor, :action_type, :details)"
+    );
+
+    $upsertBlock = $pdo->prepare(
+        "INSERT INTO blocked_ips (ip_address, reason, blocked_by, status)
+         VALUES (:ip, :reason, 'AI_AUTOPILOT', 'ACTIVE')
+         ON DUPLICATE KEY UPDATE
+            reason = VALUES(reason),
+            blocked_by = 'AI_AUTOPILOT',
+            status = 'ACTIVE',
+            blocked_at = CURRENT_TIMESTAMP"
+    );
 
     foreach ($logs as $log) {
-        $host      = $log['host'] ?? 'unknown-host';
-        $sourceIp  = $log['source_ip'] ?? '0.0.0.0';
-        $username  = $log['username'] ?? 'SYSTEM';
-        $dataset   = $log['event_dataset'] ?? 'system.syslog';
-        $level     = strtoupper($log['log_level'] ?? 'INFO');
-        $message   = $log['message'] ?? '';
+        if (!is_array($log)) {
+            continue;
+        }
+        $host     = (string)($log['host'] ?? 'unknown-host');
+        $sourceIp = (string)($log['source_ip'] ?? '0.0.0.0');
+        $username = (string)($log['username'] ?? 'SYSTEM');
+        $dataset  = (string)($log['event_dataset'] ?? 'system.syslog');
+        $level    = strtoupper((string)($log['log_level'] ?? 'INFO'));
+        $message  = (string)($log['message'] ?? '');
 
         $insertLog->execute([
             'host'      => $host,
@@ -56,11 +69,11 @@ try {
         $ingestedCount++;
 
         foreach ($activeRules as $rule) {
-            $pattern = $rule['pattern_keyword'] ?? '';
-            if (!empty($pattern) && stripos($message, $pattern) !== false) {
-                $alertUid = 'ALT-' . strtoupper(substr(md5(uniqid()), 0, 6));
+            $pattern = (string)($rule['pattern_keyword'] ?? '');
+            if ($pattern !== '' && stripos($message, $pattern) !== false) {
+                $alertUid   = 'ALT-' . strtoupper(bin2hex(random_bytes(3)));
                 $confidence = ($rule['severity'] === 'CRITICAL') ? 96 : (($rule['severity'] === 'HIGH') ? 88 : 75);
-                $aiSummary = "AI Engine matched rule [{$rule['rule_name']}] on host {$host} from IP {$sourceIp}. Pattern '{$pattern}' detected.";
+                $aiSummary  = "AI Engine matched rule [{$rule['rule_name']}] on host {$host} from IP {$sourceIp}. Pattern '{$pattern}' detected.";
 
                 $insertAlert->execute([
                     'uid'        => $alertUid,
@@ -88,6 +101,10 @@ try {
                         'action_type' => 'AUTO_BLOCK_IP',
                         'details'     => $actionDetails
                     ]);
+                    $upsertBlock->execute([
+                        'ip'     => $sourceIp,
+                        'reason' => $actionDetails
+                    ]);
                     $autonomousActions[] = $actionDetails;
                 }
             }
@@ -100,9 +117,8 @@ try {
         "alerts_triggered"   => $alertsTriggered,
         "autonomous_actions" => $autonomousActions
     ]);
-
 } catch (PDOException $e) {
+    error_log("OBSIDIAN SIEM ingest error: " . $e->getMessage());
     http_response_code(500);
-    echo json_encode(["status" => "error", "message" => "Ingestion error: " . $e->getMessage()]);
+    echo json_encode(["status" => "error", "message" => "Log ingestion error."]);
 }
-?>

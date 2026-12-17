@@ -1,5 +1,12 @@
 <?php
+session_start();
 header("Content-Type: application/json; charset=UTF-8");
+
+if (empty($_SESSION['user_id']) && empty($_SESSION['username'])) {
+    http_response_code(401);
+    echo json_encode(["status" => "error", "message" => "Authentication required."]);
+    exit;
+}
 
 $attacks = [
     [
@@ -46,14 +53,28 @@ $attacks = [
 
 $randomAttack = $attacks[array_rand($attacks)];
 
-$ch = curl_init("http://localhost/obsidian-siem/api/ingest.php");
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api/simulate_attack.php')), '/');
+$ingestUrl = "{$scheme}://{$host}{$dir}/ingest.php";
+
+$ch = curl_init($ingestUrl);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-Type: application/json"]);
 curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($randomAttack));
+curl_setopt($ch, CURLOPT_TIMEOUT, 5);
 
 $response = curl_exec($ch);
+$curlError = curl_error($ch);
+$httpStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
+if ($response === false || $httpStatus >= 400) {
+    error_log("OBSIDIAN SIEM simulate_attack error ({$httpStatus}): {$curlError}");
+    http_response_code(502);
+    echo json_encode(["status" => "error", "message" => "Unable to forward simulated attack to ingestion pipeline."]);
+    exit;
+}
+
 echo $response;
-?>

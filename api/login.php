@@ -1,42 +1,46 @@
 <?php
 session_start();
 header("Content-Type: application/json; charset=UTF-8");
-require_once "../config/db.php";
+require_once __DIR__ . "/../config/db.php";
 
-$data = json_decode(file_get_contents("php://input"), true);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(["status" => "error", "message" => "Method not allowed."]);
+    exit;
+}
 
-$username = trim($data['username'] ?? '');
-$password = $data['password'] ?? '';
+$data = json_decode(file_get_contents("php://input"), true) ?? [];
+$username = trim((string)($data['username'] ?? ''));
+$password = (string)($data['password'] ?? '');
 
-if (empty($username) || empty($password)) {
+if ($username === '' || $password === '') {
     http_response_code(400);
     echo json_encode(["status" => "error", "message" => "Please enter both username and password."]);
     exit;
 }
 
+$clientIp = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+
 try {
-    $stmt = $pdo->prepare("SELECT id, username, full_name, password_hash, role, status FROM users WHERE username = :username LIMIT 1");
+    $stmt = $pdo->prepare(
+        "SELECT id, username, full_name, email, password_hash, role, status, last_login, created_at
+         FROM users
+         WHERE username = :username
+         LIMIT 1"
+    );
     $stmt->execute(['username' => $username]);
     $user = $stmt->fetch();
 
     $isValidPassword = false;
-    if ($user) {
-        if (password_verify($password, $user['password_hash'])) {
-            $isValidPassword = true;
-        } elseif ($password === '123' && in_array($user['username'], ['admin', 'manager', 'soc'], true)) {
-            $newHash = password_hash('123', PASSWORD_DEFAULT);
-            $fixStmt = $pdo->prepare("UPDATE users SET password_hash = :hash, status = 'ACTIVE' WHERE id = :id");
-            $fixStmt->execute(['hash' => $newHash, 'id' => $user['id']]);
-            $user['status'] = 'ACTIVE';
-            $isValidPassword = true;
-        }
+    if ($user && password_verify($password, $user['password_hash'])) {
+        $isValidPassword = true;
     }
 
     if (!$user || !$isValidPassword) {
         $audit = $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (:actor, 'FAILED_LOGIN', :details)");
         $audit->execute([
-            'actor' => $username ?: 'UNKNOWN',
-            'details' => "Failed login attempt from IP: " . $_SERVER['REMOTE_ADDR']
+            'actor'   => $username !== '' ? $username : 'UNKNOWN',
+            'details' => "Failed login attempt from IP: {$clientIp}"
         ]);
 
         http_response_code(401);
@@ -44,24 +48,25 @@ try {
         exit;
     }
 
-    if (($user['status'] ?? 'ACTIVE') !== 'ACTIVE') {
+    if (strtoupper((string)($user['status'] ?? 'ACTIVE')) !== 'ACTIVE') {
         http_response_code(403);
-        echo json_encode(["status" => "error", "message" => "Account is inactive. Contact Administrator."]);
+        echo json_encode(["status" => "error", "message" => "Account is deactivated. Contact Administrator."]);
         exit;
     }
 
     $update = $pdo->prepare("UPDATE users SET last_login = NOW() WHERE id = :id");
     $update->execute(['id' => $user['id']]);
 
-    $_SESSION['user_id'] = $user['id'];
-    $_SESSION['username'] = $user['username'];
+    session_regenerate_id(true);
+    $_SESSION['user_id']   = (int)$user['id'];
+    $_SESSION['username']  = $user['username'];
     $_SESSION['full_name'] = $user['full_name'];
-    $_SESSION['role'] = $user['role'];
+    $_SESSION['role']      = $user['role'];
 
     $audit = $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (:actor, 'USER_LOGIN', :details)");
     $audit->execute([
-        'actor' => $user['username'],
-        'details' => "Successful login as {$user['role']} from IP: " . $_SERVER['REMOTE_ADDR']
+        'actor'   => $user['username'],
+        'details' => "Successful login as {$user['role']} from IP: {$clientIp}"
     ]);
 
     $redirect = "index.html";
@@ -75,16 +80,17 @@ try {
         "status" => "success",
         "message" => "Login successful",
         "user" => [
-            "id" => $user['id'],
-            "username" => $user['username'],
+            "id"        => (int)$user['id'],
+            "username"  => $user['username'],
             "full_name" => $user['full_name'],
-            "role" => $user['role']
+            "email"     => $user['email'] ?: ($user['username'] . '@corp.local'),
+            "role"      => $user['role'],
+            "status"    => $user['status']
         ],
         "redirect" => $redirect
     ]);
-
 } catch (PDOException $e) {
+    error_log("OBSIDIAN SIEM login error: " . $e->getMessage());
     http_response_code(500);
-    echo json_encode(["status" => "error", "message" => "Server error: " . $e->getMessage()]);
+    echo json_encode(["status" => "error", "message" => "Authentication service error."]);
 }
-?>
