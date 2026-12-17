@@ -76,8 +76,9 @@
                     <div class="siem-query-top">
                         <div class="siem-query-input-wrap">
                             <span class="siem-query-prefix">KQL</span>
-                            <input type="search" id="siem-query-input" class="siem-query-input" placeholder="Query logs (e.g. ip:185.220.101.44 host:DC01 user:admin level:CRITICAL)..." aria-label="Query logs">
+                            <input type="search" id="siem-query-input" class="siem-query-input" placeholder="Query logs or type plain English (e.g. 'failed ssh attempts by root')..." aria-label="Query logs">
                             <button type="button" id="siem-query-clear" class="siem-query-clear" aria-label="Clear query" hidden>✕</button>
+                            <button type="button" id="siem-ai-translate-btn" class="siem-ai-query-btn" title="Translate plain English into SIEM filter tokens using Gemini AI">AI Filter</button>
                         </div>
                         <div class="siem-time-pills" role="group" aria-label="Time window presets">
                             <button type="button" class="siem-time-pill" data-time-range="15m">15m</button>

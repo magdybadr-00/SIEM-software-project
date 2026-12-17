@@ -101,12 +101,13 @@
             host: [record.host],
             user: [record.username, record.actor, record.assigned_to],
             username: [record.username, record.actor],
+            assignee: [record.assigned_to],
             status: [record.status],
             tactic: [record.mitre_tactic],
             mitre: [record.mitre_tactic],
             id: [record.alert_uid, record.id],
             dataset: [record.event_dataset],
-            action: [record.action_type],
+            action: [record.action_type, record.ai_action_taken],
             type: [record.blocked_by === 'AI_AUTOPILOT' ? 'ai' : record.blocked_by ? 'manual' : ''],
         };
 
@@ -234,13 +235,48 @@
         const actions = document.getElementById('siem-drawer-actions');
 
         if (type === 'alert') {
+            let playbook = null;
+            if (record.ai_playbook_json) {
+                try {
+                    playbook = typeof record.ai_playbook_json === 'string'
+                        ? JSON.parse(record.ai_playbook_json)
+                        : record.ai_playbook_json;
+                } catch (e) { playbook = null; }
+            }
+
+            const renderPlaybookHtml = function (pb, errText) {
+                if (errText) {
+                    return '<div class="ai-triage-error">' + esc(errText) + '</div>';
+                }
+                if (!pb) {
+                    return '<div class="siem-drawer-summary">' + esc(record.ai_summary || 'Matched by OBSIDIAN correlation engine. Click "Run AI Triage" for Gemini root-cause analysis and a response playbook.') + '</div>';
+                }
+                const actionsList = Array.isArray(pb.recommended_actions)
+                    ? '<ol class="ai-action-list">' + pb.recommended_actions.map(function (step) { return '<li>' + esc(step) + '</li>'; }).join('') + '</ol>'
+                    : '';
+                const pivotHtml = pb.suggested_kql_pivot
+                    ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;"><span class="ai-triage-meta">Suggested filter: <code class="mono">' + esc(pb.suggested_kql_pivot) + '</code></span><button type="button" class="table-action" data-apply-ai-kql="' + esc(pb.suggested_kql_pivot) + '">Apply Filter</button></div>'
+                    : '';
+                return '<div class="ai-triage-panel">' +
+                    '<div class="ai-triage-header">' +
+                        '<strong style="font-size:12.5px;">Gemini AI Triage · ' + esc(pb.mitre_technique || record.mitre_tactic || 'ATT&CK') + '</strong>' +
+                        '<span class="badge badge-neutral">FP Risk: ' + esc(pb.false_positive_likelihood || 'LOW') + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:12.5px;color:var(--text-primary);line-height:1.5;">' + esc(pb.executive_summary || record.ai_summary || '') + '</div>' +
+                    '<div class="ai-triage-meta"><strong>Likely Root Cause:</strong> ' + esc(pb.likely_root_cause || 'Under analysis') + '</div>' +
+                    actionsList +
+                    pivotHtml +
+                '</div>';
+            };
+
             eyebrow.textContent = 'SECURITY ALERT · ' + (record.alert_uid || record.id || '');
             title.textContent = record.title || 'Security Alert';
             body.innerHTML =
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
                     '<span class="badge ' + severityBadgeClass(record.severity) + '">' + esc(record.severity || 'MEDIUM') + '</span>' +
                     '<span class="badge ' + statusBadgeClass(record.status) + '">' + esc(record.status || 'OPEN') + '</span>' +
-                    (record.ai_confidence != null ? '<span class="badge badge-neutral">AI Confidence ' + esc(record.ai_confidence) + '%</span>' : '') +
+                    (record.ai_confidence != null ? '<span class="badge badge-neutral tabular-nums">AI Confidence ' + esc(record.ai_confidence) + '%</span>' : '') +
+                    (record.event_count > 1 ? '<span class="badge badge-neutral tabular-nums">Events Correlated: ' + esc(record.event_count) + '</span>' : '') +
                 '</div>' +
                 '<div class="siem-drawer-section">' +
                     '<h3>Entity &amp; Telemetry Context</h3>' +
@@ -249,26 +285,52 @@
                         '<div><dt>Target Host</dt><dd>' + pivotButtonHtml('host', record.host || '-') + '</dd></div>' +
                         '<div><dt>Username</dt><dd>' + pivotButtonHtml('user', record.username || '-') + '</dd></div>' +
                         '<div><dt>MITRE ATT&amp;CK</dt><dd>' + esc(record.mitre_tactic || 'Unmapped') + '</dd></div>' +
-                        '<div><dt>Detected At</dt><dd>' + esc(record.created_at || '-') + '</dd></div>' +
+                        '<div><dt>Last Seen</dt><dd class="mono tabular-nums">' + esc(record.last_seen || record.created_at || '-') + '</dd></div>' +
                         '<div><dt>Assigned Analyst</dt><dd>' + esc(record.assigned_to || 'Unassigned') + '</dd></div>' +
                     '</dl>' +
                 '</div>' +
+                (record.ai_action_taken
+                    ? '<div class="siem-drawer-section"><h3>Autonomous SOAR Actions</h3><div class="siem-drawer-summary mono" style="font-size:12px;">' + esc(record.ai_action_taken) + '</div></div>'
+                    : '') +
                 '<div class="siem-drawer-section">' +
-                    '<h3>AI Correlation Analysis</h3>' +
-                    '<div class="siem-drawer-summary">' + esc(record.ai_summary || 'Pattern matched by SIEM correlation engine.') + '</div>' +
+                    '<h3>Gemini AI Incident Analysis &amp; Playbook</h3>' +
+                    '<div id="siem-drawer-ai-slot">' + renderPlaybookHtml(playbook, null) + '</div>' +
                 '</div>' +
                 '<div class="siem-drawer-section">' +
                     '<details><summary style="cursor:pointer;color:var(--text-secondary);font-size:12px;font-weight:600;margin-bottom:8px;">Raw JSON Payload</summary>' +
                     '<pre class="siem-drawer-raw">' + esc(JSON.stringify(record, null, 2)) + '</pre></details>' +
                 '</div>';
 
+            const bindAiKqlBtn = function () {
+                const kqlBtn = body.querySelector('[data-apply-ai-kql]');
+                if (kqlBtn) {
+                    kqlBtn.addEventListener('click', function () {
+                        const q = kqlBtn.dataset.applyAiKql;
+                        const input = document.getElementById('siem-query-input');
+                        if (input) {
+                            input.value = q;
+                            input.dispatchEvent(new Event('input', { bubbles: true }));
+                            closeInspector();
+                            showToast('Applied AI filter: ' + q);
+                        } else {
+                            window.location.assign('logs.html?q=' + encodeURIComponent(q));
+                        }
+                    });
+                }
+            };
+            bindAiKqlBtn();
+
             const uid = record.alert_uid || '';
             const ip = record.source_ip || '';
             actions.innerHTML =
-                '<button type="button" class="button button-primary" data-drawer-action="tp" data-uid="' + esc(uid) + '">Mark True Positive</button>' +
+                '<button type="button" class="button button-primary" data-drawer-action="ai-triage" data-uid="' + esc(uid) + '">' + (playbook ? 'Refresh AI Triage' : 'Run AI Triage') + '</button>' +
+                '<button type="button" class="button button-secondary" data-drawer-action="tp" data-uid="' + esc(uid) + '">Mark True Positive</button>' +
                 '<button type="button" class="button button-secondary" data-drawer-action="fp" data-uid="' + esc(uid) + '">False Positive</button>' +
                 (ip ? '<button type="button" class="button button-danger" data-drawer-action="block" data-ip="' + esc(ip) + '" data-uid="' + esc(uid) + '">Block ' + esc(ip) + '</button>' : '') +
                 (ip ? '<a class="button button-secondary" href="logs.html?q=' + encodeURIComponent('ip:' + ip) + '">Pivot to Logs</a>' : '');
+
+            actions._renderPlaybookHtml = renderPlaybookHtml;
+            actions._bindAiKqlBtn = bindAiKqlBtn;
         } else if (type === 'log') {
             eyebrow.textContent = 'EVENT LOG · #' + (record.id || '') + ' · ' + (record.event_dataset || 'telemetry');
             title.textContent = (record.host || 'Endpoint') + ' — ' + (record.log_level || 'EVENT');
@@ -305,8 +367,9 @@
             title.textContent = record.ip_address || 'Blocked Address';
             body.innerHTML =
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-                    '<span class="badge ' + (record.blocked_by === 'AI_AUTOPILOT' ? 'badge-sev-high' : 'badge-neutral') + '">' + (record.blocked_by === 'AI_AUTOPILOT' ? 'AI Auto-Pilot' : 'Manual Block') + '</span>' +
+                    '<span class="badge ' + (record.blocked_by === 'AI_AUTOPILOT' ? 'badge-sev-high' : 'badge-neutral') + '">' + (record.blocked_by === 'AI_AUTOPILOT' ? 'SOAR Auto-Pilot' : 'Manual Block') + '</span>' +
                     '<span class="badge ' + statusBadgeClass(record.status) + '">' + esc(formatStateLabel(record.status || 'ACTIVE')) + '</span>' +
+                    (record.expires_at ? '<span class="badge badge-neutral mono">Expires: ' + esc(record.expires_at) + '</span>' : '<span class="badge badge-neutral">Permanent</span>') +
                 '</div>' +
                 '<div class="siem-drawer-section">' +
                     '<h3>Containment Metadata</h3>' +
@@ -314,7 +377,7 @@
                         '<div><dt>IP Address</dt><dd>' + pivotButtonHtml('ip', record.ip_address) + '</dd></div>' +
                         '<div><dt>Blocked By</dt><dd>' + esc(record.blocked_by || 'Admin') + '</dd></div>' +
                         '<div><dt>Blocked At</dt><dd>' + esc(record.created_at || record.blocked_at || '-') + '</dd></div>' +
-                        '<div><dt>Rule ID</dt><dd>FW-BLK-' + esc(record.id || '0') + '</dd></div>' +
+                        '<div><dt>Expires At</dt><dd class="mono">' + esc(record.expires_at || 'Manual release') + '</dd></div>' +
                     '</dl>' +
                 '</div>' +
                 '<div class="siem-drawer-section">' +
@@ -334,6 +397,42 @@
                 const uid = btn.dataset.uid;
                 const ip = btn.dataset.ip;
                 btn.disabled = true;
+
+                if (act === 'ai-triage') {
+                    const prevText = btn.textContent;
+                    btn.textContent = 'Analyzing...';
+                    const slot = document.getElementById('siem-drawer-ai-slot');
+                    try {
+                        const resp = await fetch('api/ai/triage.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ alert_uid: uid }),
+                        });
+                        const data = await resp.json();
+                        if (resp.ok && data.status === 'success' && data.triage) {
+                            if (slot && actions._renderPlaybookHtml) {
+                                slot.innerHTML = actions._renderPlaybookHtml(data.triage, null);
+                                if (actions._bindAiKqlBtn) actions._bindAiKqlBtn();
+                            }
+                            showToast('Gemini AI triage completed for ' + uid + '.');
+                            if (typeof window.__siemRefreshPage === 'function') window.__siemRefreshPage();
+                            btn.textContent = 'Refresh AI Triage';
+                        } else {
+                            if (slot && actions._renderPlaybookHtml) {
+                                slot.innerHTML = actions._renderPlaybookHtml(null, data.message || 'AI analysis failed.');
+                            }
+                            showToast(data.message || 'AI analysis unavailable.');
+                            btn.textContent = prevText;
+                        }
+                    } catch (err) {
+                        if (slot && actions._renderPlaybookHtml) {
+                            slot.innerHTML = actions._renderPlaybookHtml(null, 'Network error while requesting Gemini AI triage.');
+                        }
+                        btn.textContent = prevText;
+                    }
+                    btn.disabled = false;
+                    return;
+                }
 
                 if (act === 'tp' || act === 'fp') {
                     const status = act === 'tp' ? 'CONFIRMED' : 'FALSE_POSITIVE';
@@ -395,91 +494,13 @@
             });
         });
 
-        function initRegisterForm() {
-            const registerForm = document.getElementById('register-form');
-            if (!registerForm || registerForm.dataset.bound === '1') return;
-            registerForm.dataset.bound = '1';
-
-            registerForm.addEventListener('submit', async function (event) {
-                event.preventDefault();
-                const fullNameEl = document.getElementById('reg-full-name') || document.getElementById('full-name') || document.getElementById('fullname');
-                const usernameEl = document.getElementById('reg-username') || document.getElementById('username');
-                const emailEl = document.getElementById('reg-email') || document.getElementById('email');
-                const passwordEl = document.getElementById('reg-password') || document.getElementById('password');
-                const roleEl = document.getElementById('reg-role') || document.getElementById('role');
-
-                const fullName = fullNameEl ? fullNameEl.value.trim() : '';
-                const regUsername = usernameEl ? usernameEl.value.trim() : '';
-                const email = emailEl ? emailEl.value.trim() : '';
-                const password = passwordEl ? passwordEl.value : '';
-                const regRole = roleEl ? roleEl.value : 'SOC_ANALYST';
-                const msgBox = document.getElementById('register-message') || document.getElementById('login-message');
-
-                if (msgBox) {
-                    msgBox.textContent = 'Creating account...';
-                    msgBox.className = 'form-message pending visible';
-                }
-
-                try {
-                    const res = await fetch('api/register.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ full_name: fullName, username: regUsername, email, password, role: regRole }),
-                    });
-                    const result = await res.json();
-                    if (res.ok && result.status === 'success') {
-                        if (msgBox) {
-                            msgBox.textContent = result.message;
-                            msgBox.className = 'form-message success visible';
-                        }
-                        window.setTimeout(function () { window.location.assign('login.html'); }, 1000);
-                    } else if (msgBox) {
-                        msgBox.textContent = result.message || 'Registration failed.';
-                        msgBox.className = 'form-message visible';
-                    }
-                } catch (err) {
-                    if (msgBox) {
-                        msgBox.textContent = 'Server connection error.';
-                        msgBox.className = 'form-message visible';
-                    }
-                }
-            });
-        }
-
         const loginForm = document.getElementById('login-form');
 
         if (loginForm) {
-            const tabLogin = document.getElementById('auth-tab-login');
-            const tabRegister = document.getElementById('auth-tab-register');
-            const registerForm = document.getElementById('register-form');
-            const formTitle = document.getElementById('auth-form-title');
             const message = document.getElementById('login-message');
-
-            function setAuthMode(mode) {
-                const isReg = mode === 'register' && Boolean(registerForm);
-                loginForm.hidden = isReg;
-                if (registerForm) registerForm.hidden = !isReg;
-                if (formTitle) formTitle.textContent = isReg ? 'Create account' : 'Sign in';
-                if (tabLogin) {
-                    tabLogin.classList.toggle('active', !isReg);
-                    tabLogin.setAttribute('aria-selected', String(!isReg));
-                }
-                if (tabRegister) {
-                    tabRegister.classList.toggle('active', isReg);
-                    tabRegister.setAttribute('aria-selected', String(isReg));
-                }
-                if (message) {
-                    message.textContent = '';
-                    message.className = 'form-message';
-                }
-            }
-
-            if (tabLogin) tabLogin.addEventListener('click', function () { setAuthMode('login'); });
-            if (tabRegister) tabRegister.addEventListener('click', function () { setAuthMode('register'); });
 
             document.querySelectorAll('[data-demo-user]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    setAuthMode('login');
                     const userInput = document.getElementById('username');
                     const passInput = document.getElementById('password');
                     if (userInput) userInput.value = btn.dataset.demoUser;
@@ -487,8 +508,6 @@
                     if (userInput) userInput.focus();
                 });
             });
-
-            initRegisterForm();
 
             loginForm.addEventListener('submit', async function (event) {
                 event.preventDefault();
@@ -785,6 +804,40 @@
             });
         }
 
+        const aiTranslateBtn = document.getElementById('siem-ai-translate-btn');
+        if (aiTranslateBtn && queryInput) {
+            aiTranslateBtn.addEventListener('click', async function () {
+                const question = queryInput.value.trim();
+                if (!question) {
+                    showToast('Type a natural-language question first (e.g. "open critical alerts from prod-db-01").');
+                    queryInput.focus();
+                    return;
+                }
+                aiTranslateBtn.disabled = true;
+                const prevLabel = aiTranslateBtn.textContent;
+                aiTranslateBtn.textContent = 'Translating...';
+                try {
+                    const resp = await fetch('api/ai/query.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ question }),
+                    });
+                    const res = await resp.json();
+                    if (resp.ok && res.status === 'success' && res.kql_query) {
+                        setQuery(res.kql_query);
+                        showToast(res.explanation || ('AI Filter: ' + res.kql_query));
+                    } else {
+                        showToast(res.message || 'Unable to translate query.');
+                    }
+                } catch (err) {
+                    showToast('Network error contacting AI query service.');
+                } finally {
+                    aiTranslateBtn.disabled = false;
+                    aiTranslateBtn.textContent = prevLabel;
+                }
+            });
+        }
+
         document.querySelectorAll('[data-query-token]').forEach(function (chip) {
             chip.addEventListener('click', function () {
                 appendQueryToken(chip.dataset.queryToken);
@@ -889,21 +942,22 @@
 
             if (alertsBody) {
                 alertsBody.innerHTML = '';
-                const rows = filteredAlerts.slice(0, 8);
+                const rows = filteredAlerts.slice(0, 10);
                 if (!rows.length) {
-                    alertsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">No alerts match the active filter.</td></tr>';
+                    alertsBody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px;">No alerts match the active filter.</td></tr>';
                 } else {
                     rows.forEach(function (a) {
                         const tr = document.createElement('tr');
                         tr.className = 'is-clickable';
                         tr.innerHTML =
-                            '<td class="mono table-primary">' + esc(a.alert_uid || a.id) + '</td>' +
+                            '<td class="mono table-primary">' + esc(a.alert_uid || a.id) + (a.event_count > 1 ? ' <small style="color:var(--text-muted);">(' + esc(a.event_count) + 'x)</small>' : '') + '</td>' +
                             '<td><strong>' + esc(a.title) + '</strong></td>' +
                             '<td><span class="badge ' + severityBadgeClass(a.severity) + '">' + esc(a.severity) + '</span></td>' +
                             '<td class="mono">' + pivotButtonHtml('ip', a.source_ip || '-') + '</td>' +
                             '<td class="mono">' + pivotButtonHtml('host', a.host || '-') + '</td>' +
-                            '<td class="mono">' + esc(a.ai_confidence) + '%</td>' +
-                            '<td class="mono">' + esc(a.created_at) + '</td>';
+                            '<td><span class="badge badge-neutral">' + esc(a.assigned_to || 'Unassigned') + '</span></td>' +
+                            '<td class="mono tabular-nums">' + esc(a.ai_confidence) + '%</td>' +
+                            '<td class="mono tabular-nums">' + esc(a.last_seen || a.created_at) + '</td>';
                         tr.addEventListener('click', function () { openInspector('alert', a); });
                         alertsBody.appendChild(tr);
                     });
@@ -1097,9 +1151,9 @@
                 tr.innerHTML =
                     '<td class="table-primary mono">' + pivotButtonHtml('ip', item.ip_address) + '</td>' +
                     '<td>' + esc(item.reason) + '</td>' +
-                    '<td class="mono">' + esc(item.created_at || item.blocked_at || 'Active') + '</td>' +
+                    '<td class="mono tabular-nums">' + esc(item.created_at || item.blocked_at || 'Active') + (item.expires_at ? '<div style="font-size:11px;color:var(--text-muted);">Expires ' + esc(item.expires_at) + '</div>' : '') + '</td>' +
                     '<td>' + esc(item.blocked_by) + '</td>' +
-                    '<td><span class="badge ' + (isManual ? 'badge-neutral' : 'badge-sev-high') + '">' + (isManual ? 'Manual' : 'AI Auto-Pilot') + '</span></td>' +
+                    '<td><span class="badge ' + (isManual ? 'badge-neutral' : 'badge-sev-high') + '">' + (isManual ? 'Manual' : 'SOAR Auto-Pilot') + '</span></td>' +
                     '<td>' +
                         '<div style="display:flex;gap:6px;">' +
                             '<button type="button" class="table-action" data-db-unblock="' + esc(item.ip_address) + '">Unblock</button>' +
@@ -1126,11 +1180,149 @@
             });
         }
 
+        /* ── Admin Governance: User Accounts & Automation/Rules Studio ── */
+        let cachedUsersData = [];
+        function renderAdminUsersTable() {
+            const tbody = document.getElementById('admin-users-body');
+            if (!tbody) return;
+            const searchEl = document.getElementById('admin-users-search');
+            const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+            const currentUsername = sessionStorage.getItem('miniSiemUsername') || '';
+
+            const filtered = cachedUsersData.filter(function (u) {
+                if (!query) return true;
+                return [u.username, u.full_name, u.role, u.status, u.email]
+                    .some(function (v) { return String(v || '').toLowerCase().includes(query); });
+            });
+
+            tbody.innerHTML = '';
+            const emptyEl = document.getElementById('admin-users-empty');
+            if (!filtered.length) {
+                if (emptyEl) emptyEl.hidden = false;
+                return;
+            }
+            if (emptyEl) emptyEl.hidden = true;
+
+            filtered.forEach(function (u) {
+                const isActive = String(u.status || '').toUpperCase() === 'ACTIVE';
+                const isSelf = u.username === currentUsername;
+                const tr = document.createElement('tr');
+                tr.innerHTML =
+                    '<td class="table-primary mono">' + esc(u.username) + (isSelf ? ' <small style="color:var(--text-muted);">(you)</small>' : '') + '</td>' +
+                    '<td>' + esc(u.full_name) + '<div style="font-size:11px;color:var(--text-muted);">' + esc(u.email || '') + '</div></td>' +
+                    '<td><span class="badge badge-neutral">' + esc(u.role) + '</span></td>' +
+                    '<td class="mono tabular-nums">' + esc(u.open_alert_count || 0) + '</td>' +
+                    '<td><span class="badge ' + (isActive ? 'badge-state-active' : 'badge-state-inactive') + '">' + (isActive ? 'ACTIVATED' : 'DEACTIVATED') + '</span></td>' +
+                    '<td class="mono tabular-nums">' + esc(u.last_login || 'Never') + '</td>' +
+                    '<td>' +
+                        (isSelf
+                            ? '<span style="font-size:11px;color:var(--text-muted);">Active session</span>'
+                            : '<button type="button" class="table-action ' + (isActive ? 'button-danger-ghost' : '') + '" data-toggle-user-id="' + esc(u.id) + '" data-next-status="' + (isActive ? 'DEACTIVATED' : 'ACTIVE') + '">' + (isActive ? 'Deactivate' : 'Reactivate') + '</button>') +
+                    '</td>';
+                const actionBtn = tr.querySelector('[data-toggle-user-id]');
+                if (actionBtn) {
+                    actionBtn.addEventListener('click', async function () {
+                        actionBtn.disabled = true;
+                        const resp = await fetch('api/users_action.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                action: 'SET_STATUS',
+                                user_id: Number(actionBtn.dataset.toggleUserId),
+                                status: actionBtn.dataset.nextStatus,
+                            }),
+                        });
+                        const res = await resp.json();
+                        showToast(res.message || 'User status updated.');
+                        await loadAdminUsers();
+                        loadLiveDatabase();
+                        actionBtn.disabled = false;
+                    });
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadAdminUsers() {
+            const tbody = document.getElementById('admin-users-body');
+            if (!tbody) return;
+            try {
+                const resp = await fetch('api/users.php');
+                const data = await resp.json();
+                if (resp.ok && data.status === 'success') {
+                    cachedUsersData = data.users || [];
+                    renderAdminUsersTable();
+                }
+            } catch (err) {
+                console.error('Failed to load users:', err);
+            }
+        }
+
+        function renderAdminAutomation(data) {
+            const settings = data.automation_settings || {};
+            document.querySelectorAll('[data-auto-toggle]').forEach(function (btn) {
+                const key = btn.dataset.autoToggle;
+                const on = settings[key] !== '0';
+                btn.textContent = on ? 'ACTIVATED' : 'DEACTIVATED';
+                btn.className = 'button ' + (on ? 'button-primary' : 'button-secondary');
+            });
+
+            const allowInput = document.getElementById('safe-allowlist-input');
+            if (allowInput && document.activeElement !== allowInput && settings.safe_allowlist_ips != null) {
+                allowInput.value = settings.safe_allowlist_ips;
+            }
+
+            const rulesBody = document.getElementById('admin-rules-body');
+            if (!rulesBody) return;
+            // Preserve edits if user is actively typing in an input inside rules table
+            if (rulesBody.contains(document.activeElement)) return;
+
+            const rules = data.rules || [];
+            rulesBody.innerHTML = '';
+            rules.forEach(function (rule) {
+                const tr = document.createElement('tr');
+                tr.innerHTML =
+                    '<td><strong>' + esc(rule.rule_name) + '</strong><div style="font-size:11px;color:var(--text-muted);" class="mono">' + esc(rule.pattern_keyword) + '</div></td>' +
+                    '<td class="mono" style="font-size:11.5px;">' + esc(rule.mitre_tactic || rule.mitre_id || '-') + '</td>' +
+                    '<td><span class="badge ' + severityBadgeClass(rule.severity) + '">' + esc(rule.severity) + '</span></td>' +
+                    '<td><input type="number" min="1" max="100" class="siem-rule-num" data-rule-field="threshold" value="' + esc(rule.threshold_count || 1) + '" aria-label="Threshold count"></td>' +
+                    '<td><input type="number" min="10" max="86400" class="siem-rule-num" data-rule-field="window" value="' + esc(rule.time_window_sec || 60) + '" aria-label="Time window seconds"></td>' +
+                    '<td><input type="number" min="5" max="10080" class="siem-rule-num" data-rule-field="ttl" value="' + esc(rule.block_ttl_minutes || 120) + '" aria-label="Block TTL minutes"></td>' +
+                    '<td><input type="checkbox" data-rule-field="auto_block" ' + (rule.auto_block !== 0 ? 'checked' : '') + ' aria-label="Enable SOAR auto block"></td>' +
+                    '<td><input type="checkbox" data-rule-field="enabled" ' + (rule.enabled !== 0 ? 'checked' : '') + ' aria-label="Enable detection rule"></td>' +
+                    '<td><button type="button" class="table-action" data-save-rule="' + esc(rule.id) + '">Save</button></td>';
+
+                tr.querySelector('[data-save-rule]').addEventListener('click', async function (e) {
+                    const saveBtn = e.currentTarget;
+                    saveBtn.disabled = true;
+                    const payload = {
+                        rule_id: rule.id,
+                        threshold_count: Number(tr.querySelector('[data-rule-field="threshold"]').value),
+                        time_window_sec: Number(tr.querySelector('[data-rule-field="window"]').value),
+                        block_ttl_minutes: Number(tr.querySelector('[data-rule-field="ttl"]').value),
+                        auto_block: tr.querySelector('[data-rule-field="auto_block"]').checked,
+                        enabled: tr.querySelector('[data-rule-field="enabled"]').checked,
+                    };
+                    const resp = await fetch('api/rules_action.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const res = await resp.json();
+                    showToast(res.message || 'Rule configuration saved.');
+                    saveBtn.disabled = false;
+                    loadLiveDatabase();
+                });
+                rulesBody.appendChild(tr);
+            });
+        }
+
         function renderPageData(data) {
             renderOverviewPage(data);
             renderAlertsPage(data);
             renderLogsPage(data);
             renderBlockedPage(data);
+            renderAdminAutomation(data);
         }
 
         ['alerts-sev-filter', 'alerts-status-filter', 'logs-level-filter', 'blocked-type-filter'].forEach(function (id) {
@@ -1373,9 +1565,154 @@
             })();
         }
 
+        /* ── Admin Segmented Tabs, Create User Modal & Automation Controls ── */
+        const adminTabBtns = document.querySelectorAll('[data-admin-tab]');
+        if (adminTabBtns.length) {
+            const tabContainers = {
+                overview: document.getElementById('admin-tab-overview'),
+                users: document.getElementById('admin-tab-users'),
+                automation: document.getElementById('admin-tab-automation'),
+            };
+            adminTabBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const target = btn.dataset.adminTab;
+                    adminTabBtns.forEach(function (b) {
+                        const active = b.dataset.adminTab === target;
+                        b.classList.toggle('active', active);
+                        b.setAttribute('aria-selected', String(active));
+                    });
+                    Object.keys(tabContainers).forEach(function (k) {
+                        if (tabContainers[k]) tabContainers[k].hidden = k !== target;
+                    });
+                    if (target === 'users') loadAdminUsers();
+                });
+            });
+        }
+
+        const adminUsersSearch = document.getElementById('admin-users-search');
+        if (adminUsersSearch) {
+            adminUsersSearch.addEventListener('input', renderAdminUsersTable);
+        }
+
+        document.querySelectorAll('[data-auto-toggle]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                const key = btn.dataset.autoToggle;
+                const nextVal = btn.textContent.trim() === 'ACTIVATED' ? false : true;
+                btn.disabled = true;
+                const resp = await fetch('api/automation_settings.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ [key]: nextVal }),
+                });
+                const res = await resp.json();
+                showToast(res.message || 'Automation setting updated.');
+                btn.disabled = false;
+                loadLiveDatabase();
+            });
+        });
+
+        const saveAllowBtn = document.getElementById('save-allowlist-btn');
+        if (saveAllowBtn) {
+            saveAllowBtn.addEventListener('click', async function () {
+                const input = document.getElementById('safe-allowlist-input');
+                saveAllowBtn.disabled = true;
+                const resp = await fetch('api/automation_settings.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ safe_allowlist_ips: input ? input.value : '' }),
+                });
+                const res = await resp.json();
+                showToast(res.message || 'Allowlist saved.');
+                saveAllowBtn.disabled = false;
+                loadLiveDatabase();
+            });
+        }
+
+        const userModal = document.getElementById('create-user-modal');
+        const userForm = document.getElementById('create-user-form');
+        function openUserModal() {
+            if (!userModal) return;
+            const roleSelect = document.getElementById('new-user-role');
+            const currentRole = sessionStorage.getItem('miniSiemRole');
+            if (roleSelect && currentRole === 'manager') {
+                roleSelect.innerHTML = '<option value="SOC_ANALYST">SOC Analyst</option>';
+                roleSelect.value = 'SOC_ANALYST';
+            }
+            const msgBox = document.getElementById('create-user-message');
+            if (msgBox) {
+                msgBox.textContent = '';
+                msgBox.className = 'form-message';
+            }
+            userModal.classList.add('open');
+            userModal.setAttribute('aria-hidden', 'false');
+            userModal.inert = false;
+            const fnInput = document.getElementById('new-user-fullname');
+            if (fnInput) fnInput.focus();
+        }
+        function closeUserModal() {
+            if (!userModal) return;
+            userModal.classList.remove('open');
+            userModal.setAttribute('aria-hidden', 'true');
+            userModal.inert = true;
+        }
+        if (userModal) userModal.inert = true;
+        ['open-create-user-btn', 'admin-users-create-btn', 'mgr-create-analyst-btn'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('click', openUserModal);
+        });
+        document.querySelectorAll('[data-close-user-modal]').forEach(function (btn) {
+            btn.addEventListener('click', closeUserModal);
+        });
+
+        if (userForm) {
+            userForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const msgBox = document.getElementById('create-user-message');
+                const submitBtn = userForm.querySelector('button[type="submit"]');
+                const payload = {
+                    full_name: document.getElementById('new-user-fullname').value.trim(),
+                    username: document.getElementById('new-user-username').value.trim(),
+                    password: document.getElementById('new-user-password').value,
+                    role: document.getElementById('new-user-role').value,
+                    shift: document.getElementById('new-user-shift') ? document.getElementById('new-user-shift').value : undefined,
+                };
+                if (submitBtn) submitBtn.disabled = true;
+                if (msgBox) {
+                    msgBox.textContent = 'Provisioning account...';
+                    msgBox.className = 'form-message pending visible';
+                }
+                try {
+                    const resp = await fetch('api/users.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const res = await resp.json();
+                    if (resp.ok && res.status === 'success') {
+                        userForm.reset();
+                        closeUserModal();
+                        showToast(res.message || 'Operator account created.');
+                        loadAdminUsers();
+                        if (typeof window.__siemRefreshPage === 'function') window.__siemRefreshPage();
+                    } else if (msgBox) {
+                        msgBox.textContent = res.message || 'Unable to create account.';
+                        msgBox.className = 'form-message visible';
+                    }
+                } catch (err) {
+                    if (msgBox) {
+                        msgBox.textContent = 'Network error creating account.';
+                        msgBox.className = 'form-message visible';
+                    }
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+        }
+
         /* ── Initial Load & Polling ── */
         renderActiveFilterChips();
         loadLiveDatabase();
+        loadAdminUsers();
         if (
             document.getElementById('overview-alerts-body') ||
             document.getElementById('alerts-table') ||
@@ -1386,8 +1723,6 @@
                 if (livePollingEnabled) loadLiveDatabase();
             }, 3000);
         }
-
-        initRegisterForm();
     });
 
     window.ObsidianSiem = {

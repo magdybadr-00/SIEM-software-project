@@ -1,155 +1,116 @@
 <?php
 header("Content-Type: application/json; charset=UTF-8");
-session_start();
 require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/_helpers.php";
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(["status" => "error", "message" => "Method not allowed."]);
-    exit;
+    jsonResponse(405, ['status' => 'error', 'message' => 'Method not allowed.']);
 }
 
-$userId = $_SESSION['user_id'] ?? null;
-$username = $_SESSION['username'] ?? null;
+$sessionUser = requireActiveSession($pdo);
+$actor       = $sessionUser['username'];
+$data        = readJsonBody();
+$action      = strtoupper(trim((string)($data['action'] ?? '')));
 
-if (!$userId && !$username) {
-    http_response_code(401);
-    echo json_encode(["status" => "error", "message" => "Authentication required."]);
-    exit;
+if ($action === '') {
+    jsonResponse(400, ['status' => 'error', 'message' => 'Invalid action payload.']);
 }
-
-$rawInput = file_get_contents("php://input");
-$data = json_decode($rawInput, true);
-
-if (!$data || empty($data['action'])) {
-    http_response_code(400);
-    echo json_encode(["status" => "error", "message" => "Invalid action payload."]);
-    exit;
-}
-
-$actor = $username ?: 'SOC_ANALYST';
-$action = (string)$data['action'];
 
 try {
     if ($action === 'UPDATE_ALERT_STATUS' && !empty($data['alert_uid']) && !empty($data['status'])) {
-        $allowedStatuses = ['OPEN', 'INVESTIGATING', 'CONFIRMED', 'RESOLVED', 'FALSE_POSITIVE'];
+        $allowed    = ['OPEN', 'INVESTIGATING', 'CONFIRMED', 'RESOLVED', 'FALSE_POSITIVE'];
         $nextStatus = strtoupper(trim((string)$data['status']));
-        if (!in_array($nextStatus, $allowedStatuses, true)) {
-            http_response_code(400);
-            echo json_encode(["status" => "error", "message" => "Unsupported alert status."]);
-            exit;
+        if (!in_array($nextStatus, $allowed, true)) {
+            jsonResponse(400, ['status' => 'error', 'message' => 'Unsupported alert status.']);
         }
+        $uid = trim((string)$data['alert_uid']);
+        $pdo->prepare('UPDATE alerts SET status = ? WHERE alert_uid = ?')->execute([$nextStatus, $uid]);
+        $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (?, 'ALERT_TRIAGE', ?)")
+            ->execute([$actor, "Alert {$uid} marked as {$nextStatus} by {$actor}."]);
+        jsonResponse(200, ['status' => 'success', 'message' => 'Alert updated.']);
+    }
 
-        $alertUid = trim((string)$data['alert_uid']);
-        $stmt = $pdo->prepare("UPDATE alerts SET status = :status WHERE alert_uid = :uid");
-        $stmt->execute([
-            'status' => $nextStatus,
-            'uid'    => $alertUid
-        ]);
+    if ($action === 'ESCALATE_ALERT' && !empty($data['alert_uid'])) {
+        $uid  = trim((string)$data['alert_uid']);
+        $flag = (isset($data['escalated']) && $data['escalated'] === false) ? 0 : 1;
+        $pdo->prepare(
+            "UPDATE alerts
+             SET escalated = ?,
+                 priority = CASE WHEN ? = 1 THEN 'P1' ELSE priority END,
+                 status = CASE WHEN ? = 1 AND status = 'OPEN' THEN 'INVESTIGATING' ELSE status END
+             WHERE alert_uid = ?"
+        )->execute([$flag, $flag, $flag, $uid]);
 
-        $auditStmt = $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (:actor, 'ALERT_TRIAGE', :details)");
-        $auditStmt->execute([
-            'actor'   => $actor,
-            'details' => "Alert {$alertUid} marked as {$nextStatus} by {$actor}."
-        ]);
-
-        echo json_encode(["status" => "success", "message" => "Alert updated."]);
-        exit;
+        $pdo->prepare('INSERT INTO audit_trail (actor, action_type, details) VALUES (?, ?, ?)')
+            ->execute([
+                $actor,
+                $flag ? 'INCIDENT_ESCALATE' : 'INCIDENT_DEESCALATE',
+                $flag ? "Incident {$uid} escalated to Tier-3 IR by {$actor}." : "Incident {$uid} escalation recalled by {$actor}."
+            ]);
+        jsonResponse(200, ['status' => 'success', 'message' => $flag ? "Escalated {$uid} to IR team." : "Recalled escalation for {$uid}."]);
     }
 
     if ($action === 'ASSIGN_ALERT' && !empty($data['alert_uid']) && !empty($data['assigned_to'])) {
-        $alertUid   = trim((string)$data['alert_uid']);
+        requireRole($sessionUser, ['ADMIN', 'MANAGER']);
+        $uid        = trim((string)$data['alert_uid']);
         $assignedTo = trim((string)$data['assigned_to']);
         $priority   = trim((string)($data['priority'] ?? ''));
         $notes      = trim((string)($data['notes'] ?? ''));
 
-        $stmt = $pdo->prepare(
+        $chk = $pdo->prepare("SELECT username FROM users WHERE username = ? AND status = 'ACTIVE' LIMIT 1");
+        $chk->execute([$assignedTo]);
+        if (!$chk->fetch()) {
+            jsonResponse(404, ['status' => 'error', 'message' => "Active assignee \"{$assignedTo}\" not found."]);
+        }
+
+        $pdo->prepare(
             "UPDATE alerts
-             SET assigned_to = :assigned_to,
-                 priority = COALESCE(NULLIF(:priority, ''), priority),
-                 notes = COALESCE(NULLIF(:notes, ''), notes),
+             SET assigned_to = ?,
+                 priority = COALESCE(NULLIF(?, ''), priority),
+                 notes = COALESCE(NULLIF(?, ''), notes),
                  status = CASE WHEN status = 'OPEN' THEN 'INVESTIGATING' ELSE status END
-             WHERE alert_uid = :uid"
-        );
-        $stmt->execute([
-            'assigned_to' => $assignedTo,
-            'priority'    => $priority,
-            'notes'       => $notes,
-            'uid'         => $alertUid
-        ]);
+             WHERE alert_uid = ?"
+        )->execute([$assignedTo, $priority, $notes, $uid]);
 
-        $auditStmt = $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (:actor, 'ALERT_ASSIGN', :details)");
-        $auditStmt->execute([
-            'actor'   => $actor,
-            'details' => "Alert {$alertUid} assigned to {$assignedTo} by {$actor}."
-        ]);
-
-        echo json_encode(["status" => "success", "message" => "Alert {$alertUid} assigned to {$assignedTo}."]);
-        exit;
+        $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (?, 'ALERT_ASSIGN', ?)")
+            ->execute([$actor, "Alert {$uid} assigned to {$assignedTo} by {$actor}."]);
+        jsonResponse(200, ['status' => 'success', 'message' => "Alert {$uid} assigned to {$assignedTo}."]);
     }
 
     if ($action === 'BLOCK_IP' && !empty($data['ip_address'])) {
-        $ipAddress = trim((string)$data['ip_address']);
-        if (!filter_var($ipAddress, FILTER_VALIDATE_IP)) {
-            http_response_code(400);
-            echo json_encode(["status" => "error", "message" => "Invalid IP address format."]);
-            exit;
+        $ip = trim((string)$data['ip_address']);
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+            jsonResponse(400, ['status' => 'error', 'message' => 'Invalid IP address format.']);
         }
-        $reason = trim((string)($data['reason'] ?? 'Manual block'));
-        if ($reason === '') {
-            $reason = 'Manual block';
-        }
+        $reason = trim((string)($data['reason'] ?? '')) ?: 'Manual containment block';
+        $ttlMin = max(0, (int)($data['ttl_minutes'] ?? 0));
 
-        $stmt = $pdo->prepare(
-            "INSERT INTO blocked_ips (ip_address, reason, blocked_by, status)
-             VALUES (:ip, :reason, :actor, 'ACTIVE')
+        $pdo->prepare(
+            "INSERT INTO blocked_ips (ip_address, reason, blocked_by, status, expires_at, blocked_at)
+             VALUES (?, ?, ?, 'ACTIVE', CASE WHEN ? > 0 THEN DATE_ADD(NOW(), INTERVAL ? MINUTE) ELSE NULL END, NOW())
              ON DUPLICATE KEY UPDATE
-                reason = VALUES(reason),
-                blocked_by = VALUES(blocked_by),
-                status = 'ACTIVE',
-                blocked_at = CURRENT_TIMESTAMP"
-        );
-        $stmt->execute([
-            'ip'     => $ipAddress,
-            'reason' => $reason,
-            'actor'  => $actor
-        ]);
+               reason = VALUES(reason), blocked_by = VALUES(blocked_by),
+               status = 'ACTIVE', expires_at = VALUES(expires_at), blocked_at = NOW()"
+        )->execute([$ip, $reason, $actor, $ttlMin, $ttlMin]);
 
-        $auditStmt = $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (:actor, 'BLOCK_IP', :details)");
-        $auditStmt->execute([
-            'actor'   => $actor,
-            'details' => "IP {$ipAddress} blocked by {$actor}: {$reason}"
-        ]);
-
-        echo json_encode(["status" => "success", "message" => "IP blocked."]);
-        exit;
+        $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (?, 'BLOCK_IP', ?)")
+            ->execute([$actor, "IP {$ip} blocked by {$actor}: {$reason}"]);
+        jsonResponse(200, ['status' => 'success', 'message' => 'IP blocked.']);
     }
 
     if ($action === 'UNBLOCK_IP' && !empty($data['ip_address'])) {
-        $ipAddress = trim((string)$data['ip_address']);
-        if (!filter_var($ipAddress, FILTER_VALIDATE_IP)) {
-            http_response_code(400);
-            echo json_encode(["status" => "error", "message" => "Invalid IP address format."]);
-            exit;
+        $ip = trim((string)$data['ip_address']);
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+            jsonResponse(400, ['status' => 'error', 'message' => 'Invalid IP address format.']);
         }
-
-        $stmt = $pdo->prepare("UPDATE blocked_ips SET status = 'RELEASED' WHERE ip_address = :ip");
-        $stmt->execute(['ip' => $ipAddress]);
-
-        $auditStmt = $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (:actor, 'UNBLOCK_IP', :details)");
-        $auditStmt->execute([
-            'actor'   => $actor,
-            'details' => "IP {$ipAddress} unblocked by {$actor}."
-        ]);
-
-        echo json_encode(["status" => "success", "message" => "IP unblocked."]);
-        exit;
+        $pdo->prepare("UPDATE blocked_ips SET status = 'RELEASED', expires_at = NULL WHERE ip_address = ?")->execute([$ip]);
+        $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (?, 'UNBLOCK_IP', ?)")
+            ->execute([$actor, "IP {$ip} unblocked by {$actor}."]);
+        jsonResponse(200, ['status' => 'success', 'message' => 'IP unblocked.']);
     }
 
-    http_response_code(400);
-    echo json_encode(["status" => "error", "message" => "Unsupported action."]);
+    jsonResponse(400, ['status' => 'error', 'message' => 'Unsupported action.']);
 } catch (PDOException $e) {
-    error_log("OBSIDIAN SIEM alert_action error: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(["status" => "error", "message" => "Unable to execute alert action."]);
+    error_log('OBSIDIAN SIEM alert_action error: ' . $e->getMessage());
+    jsonResponse(500, ['status' => 'error', 'message' => 'Unable to execute alert action.']);
 }

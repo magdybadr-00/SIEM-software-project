@@ -34,10 +34,6 @@
         <section class="auth-form-wrap" aria-labelledby="auth-form-title">
             <div class="auth-form-head">
                 <h1 id="auth-form-title">Sign in</h1>
-                <div class="auth-mode-switch" role="tablist" aria-label="Authentication mode">
-                    <button type="button" id="auth-tab-login" class="auth-mode-btn active" role="tab" aria-selected="true">Sign in</button>
-                    <button type="button" id="auth-tab-register" class="auth-mode-btn" role="tab" aria-selected="false">Create account</button>
-                </div>
             </div>
 
             <div id="login-message" class="form-message" role="alert" aria-live="polite"></div>
@@ -57,36 +53,9 @@
                 <button type="submit" class="button button-primary auth-submit">Sign in <span aria-hidden="true">→</span></button>
             </form>
 
-            <form id="register-form" class="auth-form siem-form" hidden>
-                <div class="field">
-                    <label for="reg-full-name">Full Name</label>
-                    <input type="text" id="reg-full-name" name="full_name" placeholder="Operator full name" autocomplete="name" required>
-                </div>
-                <div class="field">
-                    <label for="reg-username">Username</label>
-                    <input type="text" id="reg-username" name="username" placeholder="Choose a username" autocomplete="username" required>
-                </div>
-                <div class="field">
-                    <label for="reg-email">Email Address</label>
-                    <input type="email" id="reg-email" name="email" placeholder="operator@corp.local" autocomplete="email">
-                </div>
-                <div class="field">
-                    <label for="reg-password">Password</label>
-                    <div class="password-input-row">
-                        <input type="password" id="reg-password" name="password" placeholder="Minimum 6 characters" autocomplete="new-password" minlength="6" required>
-                        <button type="button" class="password-reveal-btn" data-toggle-password="reg-password">Show</button>
-                    </div>
-                </div>
-                <div class="field">
-                    <label for="reg-role">Role</label>
-                    <select id="reg-role" name="role">
-                        <option value="SOC_ANALYST">SOC Analyst</option>
-                        <option value="MANAGER">Security Manager</option>
-                        <option value="ADMIN">System Administrator</option>
-                    </select>
-                </div>
-                <button type="submit" class="button button-primary auth-submit">Create account <span aria-hidden="true">→</span></button>
-            </form>
+            <p class="auth-provisioning-note">
+                Accounts are provisioned by System Administrators and SOC Managers.
+            </p>
 
             <div class="auth-demo-row">
                 <span>Quick fill</span>

@@ -1,82 +1,51 @@
 <?php
-header('Content-Type: application/json; charset=UTF-8');
-session_start();
-require_once __DIR__ . '/../config/db.php';
+header("Content-Type: application/json; charset=UTF-8");
+require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/_helpers.php";
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['status' => 'error', 'message' => 'Method not allowed.']);
-    exit;
+    jsonResponse(405, ["status" => "error", "message" => "Method not allowed."]);
 }
 
-$userId = $_SESSION['user_id'] ?? null;
-$username = $_SESSION['username'] ?? null;
-
-if (!$userId && !$username) {
-    http_response_code(401);
-    echo json_encode(['status' => 'error', 'message' => 'Please sign in before changing your password.']);
-    exit;
-}
-
-$input = json_decode(file_get_contents('php://input'), true) ?? [];
+$actor   = requireActiveSession($pdo);
+$input   = readJsonBody();
 $current = (string)($input['current_password'] ?? '');
 $next    = (string)($input['new_password'] ?? '');
 $confirm = (string)($input['confirm_password'] ?? '');
 
 if ($current === '' || $next === '' || $confirm === '') {
-    http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'All password fields are required.']);
-    exit;
+    jsonResponse(400, ["status" => "error", "message" => "All password fields are required."]);
 }
 if (strlen($next) < 6) {
-    http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'New password must be at least 6 characters long.']);
-    exit;
+    jsonResponse(400, ["status" => "error", "message" => "New password must be at least 6 characters long."]);
 }
 if ($next !== $confirm) {
-    http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'New password and confirmation do not match.']);
-    exit;
+    jsonResponse(400, ["status" => "error", "message" => "New password and confirmation do not match."]);
 }
 if ($current === $next) {
-    http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'New password must differ from your current password.']);
-    exit;
+    jsonResponse(400, ["status" => "error", "message" => "New password must differ from your current password."]);
 }
 
 try {
-    $stmt = $userId
-        ? $pdo->prepare('SELECT id, username, role, password_hash FROM users WHERE id = ? LIMIT 1')
-        : $pdo->prepare('SELECT id, username, role, password_hash FROM users WHERE username = ? LIMIT 1');
-    $stmt->execute([$userId ?: $username]);
+    $stmt = $pdo->prepare("SELECT id, username, role, password_hash FROM users WHERE id = ? LIMIT 1");
+    $stmt->execute([$actor['id']]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$user || !password_verify($current, $user['password_hash'])) {
-        $audit = $pdo->prepare('INSERT INTO audit_trail (actor, action_type, details) VALUES (?, ?, ?)');
-        $audit->execute([
-            $user['username'] ?? ($username ?? 'unknown'),
-            'PASSWORD_CHANGE_FAILED',
-            'Failed password change attempt: incorrect current password.'
-        ]);
-        http_response_code(403);
-        echo json_encode(['status' => 'error', 'message' => 'Current password is incorrect.']);
-        exit;
+        $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (?, 'PASSWORD_CHANGE_FAILED', ?)")
+            ->execute([$actor['username'], "Failed password change attempt: incorrect current password."]);
+        jsonResponse(403, ["status" => "error", "message" => "Current password is incorrect."]);
     }
 
-    $newHash = password_hash($next, PASSWORD_DEFAULT);
-    $upd = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
-    $upd->execute([$newHash, $user['id']]);
+    $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?")
+        ->execute([password_hash($next, PASSWORD_DEFAULT), $user['id']]);
 
-    $audit = $pdo->prepare('INSERT INTO audit_trail (actor, action_type, details) VALUES (?, ?, ?)');
-    $audit->execute([
-        $user['username'],
-        'PASSWORD_CHANGE',
-        "Password updated for user {$user['username']} ({$user['role']})."
-    ]);
+    $normRole = normalizeRole((string)$user['role']);
+    $pdo->prepare("INSERT INTO audit_trail (actor, action_type, details) VALUES (?, 'PASSWORD_CHANGE', ?)")
+        ->execute([$user['username'], "Password updated for user {$user['username']} ({$normRole})."]);
 
-    echo json_encode(['status' => 'success', 'message' => 'Password updated successfully.']);
+    jsonResponse(200, ["status" => "success", "message" => "Password updated successfully."]);
 } catch (PDOException $e) {
-    error_log('OBSIDIAN SIEM change_password error: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => 'Unable to update password right now.']);
+    error_log("OBSIDIAN SIEM change_password error: " . $e->getMessage());
+    jsonResponse(500, ["status" => "error", "message" => "Unable to update password right now."]);
 }

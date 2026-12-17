@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#000000">
-    <meta name="description" content="OBSIDIAN SIEM Security Alerts — investigate detections, classify incidents, and block threat sources.">
+    <meta name="description" content="OBSIDIAN SIEM Security Alerts — live threat triage, MITRE ATT&CK mapping, and containment.">
     <title>Security Alerts | OBSIDIAN SIEM</title>
     <link rel="stylesheet" href="CSS/style.css?v=20261217">
 </head>
@@ -15,7 +15,7 @@
         <div class="mobile-scrim"></div>
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand-row">
-                <a class="brand in-brand-row" href="index.html">
+                <a class="brand in-brand-row" href="index.html" data-home-link>
                     <span class="brand-mark" aria-hidden="true">
                         <svg viewBox="0 0 32 32" focusable="false">
                             <path d="M16 2.5 5 6.8v7.6c0 6.8 4.6 12.6 11 14.6 6.4-2 11-7.8 11-14.6V6.8L16 2.5Z"/>
@@ -32,7 +32,7 @@
 
             <div class="nav-label">Workspace</div>
             <nav class="side-nav" aria-label="Main navigation">
-                <a href="index.html"><span class="nav-icon">▦</span>Overview</a>
+                <a href="index.html" data-home-link><span class="nav-icon">▦</span>Overview</a>
                 <a href="logs.html"><span class="nav-icon">◷</span>Authentication logs</a>
                 <a class="active" href="alerts.html"><span class="nav-icon">!</span>Security alerts</a>
                 <a href="blocked-ips.html"><span class="nav-icon">⊘</span>Blocked IPs</a>
@@ -69,14 +69,19 @@
             <div class="page-content">
                 <section class="page-heading">
                     <h1>Security Alerts</h1>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" id="simulate-attack-btn" class="button button-secondary">Simulate Attack</button>
+                        <a href="blocked-ips.html" class="button button-primary">Manage Blocked IPs</a>
+                    </div>
                 </section>
 
-                <section class="siem-query-bar" aria-label="Alerts query filter">
+                <section class="siem-query-bar" aria-label="Security alert query filter">
                     <div class="siem-query-top">
                         <div class="siem-query-input-wrap">
                             <span class="siem-query-prefix">KQL</span>
-                            <input type="search" id="siem-query-input" class="siem-query-input" placeholder="Filter alerts (e.g. severity:CRITICAL status:OPEN ip:185.220.101.44 tactic:TA0011)..." aria-label="Query alerts">
+                            <input type="search" id="siem-query-input" class="siem-query-input" placeholder="Filter alerts or type plain English (e.g. 'open critical alerts from prod-db-01')..." aria-label="Query alerts">
                             <button type="button" id="siem-query-clear" class="siem-query-clear" aria-label="Clear query" hidden>✕</button>
+                            <button type="button" id="siem-ai-translate-btn" class="siem-ai-query-btn" title="Translate plain English into SIEM filter tokens using Gemini AI">AI Filter</button>
                         </div>
                         <div class="siem-time-pills" role="group" aria-label="Time window presets">
                             <button type="button" class="siem-time-pill" data-time-range="15m">15m</button>
@@ -92,57 +97,59 @@
                     <div class="siem-token-row">
                         <span>Quick filters:</span>
                         <button type="button" class="siem-token-chip" data-query-token="severity:CRITICAL">severity:CRITICAL</button>
+                        <button type="button" class="siem-token-chip" data-query-token="severity:HIGH">severity:HIGH</button>
                         <button type="button" class="siem-token-chip" data-query-token="status:OPEN">status:OPEN</button>
-                        <button type="button" class="siem-token-chip" data-query-token="tactic:TA0011">tactic:TA0011</button>
+                        <button type="button" class="siem-token-chip" data-query-token="tactic:TA0001">tactic:TA0001</button>
                         <span id="siem-active-chips" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
                     </div>
                 </section>
 
-                <section class="metrics-grid" aria-label="Alert summary">
+                <section class="metrics-grid" aria-label="Alerts summary">
                     <article class="metric-card">
                         <div class="metric-top"><span>Open alerts</span></div>
                         <div class="metric-value" data-alert-metric="open">0</div>
-                        <div class="metric-meta">Across all detection rules</div>
+                        <div class="metric-meta">Awaiting triage or containment</div>
                     </article>
                     <article class="metric-card">
-                        <div class="metric-top"><span>High / Critical</span></div>
+                        <div class="metric-top"><span>High &amp; Critical open</span></div>
                         <div class="metric-value" data-alert-metric="high">0</div>
-                        <div class="metric-meta">Prioritize for investigation</div>
+                        <div class="metric-meta">Priority escalation queue</div>
                     </article>
                     <article class="metric-card">
-                        <div class="metric-top"><span>AI Correlation</span><span class="badge badge-state-active">ACTIVATED</span></div>
-                        <div class="metric-value">Online</div>
-                        <div class="metric-meta">Real-time threat scoring</div>
+                        <div class="metric-top"><span>Triaged / Resolved</span></div>
+                        <div class="metric-value" data-alert-metric="resolved-today">0</div>
+                        <div class="metric-meta">Confirmed or cleared</div>
                     </article>
                     <article class="metric-card">
-                        <div class="metric-top"><span>Resolved</span></div>
-                        <div class="metric-value" data-alert-metric="resolved-today" data-alert-base="0">0</div>
-                        <div class="metric-meta">Confirmed &amp; closed</div>
+                        <div class="metric-top"><span>Correlation engine</span><span class="badge badge-state-active">ACTIVATED</span></div>
+                        <div class="metric-value">5</div>
+                        <div class="metric-meta">Active MITRE ATT&amp;CK rules</div>
                     </article>
                 </section>
 
                 <section class="panel table-panel">
                     <div class="panel-heading">
                         <div>
-                            <h2>Active Security Incidents</h2>
-                            <div class="panel-subtitle">Click any row to open the inspector drawer · Use Resolve for fast closure</div>
+                            <h2>Detected Security Alerts</h2>
+                            <div class="panel-subtitle">Click any alert row to open the inspector, confirm True Positive, or block source IP</div>
                         </div>
                         <div class="table-tools">
                             <label class="table-filter">Severity
                                 <select id="alerts-sev-filter" aria-label="Filter alerts by severity">
                                     <option value="">All severities</option>
-                                    <option value="CRITICAL">Critical</option>
-                                    <option value="HIGH">High</option>
-                                    <option value="MEDIUM">Medium</option>
-                                    <option value="LOW">Low</option>
+                                    <option value="CRITICAL">CRITICAL</option>
+                                    <option value="HIGH">HIGH</option>
+                                    <option value="MEDIUM">MEDIUM</option>
+                                    <option value="LOW">LOW</option>
                                 </select>
                             </label>
                             <label class="table-filter">Status
                                 <select id="alerts-status-filter" aria-label="Filter alerts by status">
                                     <option value="">All statuses</option>
-                                    <option value="OPEN">Open</option>
-                                    <option value="CONFIRMED">Confirmed</option>
-                                    <option value="FALSE_POSITIVE">False Positive</option>
+                                    <option value="OPEN">OPEN</option>
+                                    <option value="INVESTIGATING">INVESTIGATING</option>
+                                    <option value="CONFIRMED">CONFIRMED</option>
+                                    <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
                                 </select>
                             </label>
                         </div>
@@ -152,23 +159,23 @@
                             <thead>
                                 <tr>
                                     <th>Alert ID</th>
-                                    <th>Detection Rule</th>
-                                    <th>Target Host</th>
+                                    <th>Threat Title</th>
+                                    <th>Host</th>
                                     <th>Source IP</th>
                                     <th>Severity</th>
                                     <th>Status</th>
-                                    <th>Action</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
                         </table>
-                        <div id="alert-empty" class="empty-row" hidden>No alerts match your active filters.</div>
+                        <div id="alert-empty" class="empty-row" hidden>No security alerts match your active filter.</div>
                     </div>
                 </section>
-                <div class="table-muted">Live SIEM Correlation Engine · Alert actions and block rules sync in real time.</div>
             </div>
         </main>
     </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="JS/main.js?v=20261217"></script>
 </body>
