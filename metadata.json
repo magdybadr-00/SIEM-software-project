@@ -1,0 +1,8 @@
+{
+  "name": "OBSIDIAN SIEM",
+  "description": "Enterprise security operations console with live telemetry, MITRE ATT&CK detection, and automated containment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
