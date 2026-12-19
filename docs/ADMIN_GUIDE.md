@@ -64,7 +64,7 @@ Welcome to the **OBSIDIAN SIEM Admin Console Guide**. This document explains eve
 ## 4. ◷ Data Sources (Connectors)
 > **In Simple Words:** These are the **eyes and ears** of the SIEM. A SIEM cannot see anything without collecting logs from your company's network and servers.
 
-### The Connectors in SafeCyber:
+### The Connectors in OBSIDIAN SIEM:
 1. **Windows DC Logs (WinRM):** Collects Windows Event logs every time an employee signs in or changes passwords.
 2. **FortiGate Firewall (Syslog UDP 514):** Reports every blocked external port scan and malicious connection.
 3. **AWS WAF (HTTPS REST):** Protects web apps from SQL injections and cross-site scripting attacks.
@@ -156,7 +156,4 @@ Detecting an intrusion is only half the battle. When ransomware or lateral movem
 
 ---
 
-### How to Open the Interactive Standalone Guide:
-The interactive guide is available as a 100% standalone, independent HTML file that has no dependencies on project CSS/JS and can be opened directly with **Live Server**:
-- **Folder Mode (Live Server root):** Open `SIEM-Admin-Guide/index.html` with Live Server.
-- **Standalone File:** Open `SafeCyber-Admin-Guide.html` in your browser or with Live Server.
+- **Interactive Guide:** Open `guide.html` in your browser or through the running console.
