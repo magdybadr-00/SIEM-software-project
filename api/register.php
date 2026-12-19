@@ -1,7 +1,10 @@
 <?php
-header("Content-Type: application/json; charset=UTF-8");
-http_response_code(403);
-echo json_encode([
-    "status"  => "error",
-    "message" => "Public self-registration is disabled. Accounts can only be created by an Administrator or SOC Manager."
-]);
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=UTF-8');
+require_once __DIR__ . '/../classes/AuthController.php';
+
+$auth = new AuthController();
+$res  = $auth->register(readJsonBody());
+
+jsonResponse($res['code'], $res['body']);

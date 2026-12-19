@@ -6,6 +6,16 @@ OBSIDIAN SIEM provides role-governed security operations workspaces for **System
 
 ---
 
+## Design Patterns (Phase II SDD)
+
+| Pattern | Implementation | Problem Addressed |
+| :--- | :--- | :--- |
+| **Singleton / Shared Connection** | `config/db.php` (`DatabaseConnection::getConnection()`) | Prevents redundant MySQL connections by reusing a single PDO instance with `ERRMODE_EXCEPTION` across all API endpoints. |
+| **Layered / MVC Architecture** | `*.html`, `CSS/`, `JS/` (View) → `api/*.php`, `classes/AuthController.php`, `classes/AlertManager.php`, `classes/LogIngestionEngine.php` (Controller/Service) → MySQL `obsidian_siem` via `DatabaseConnection` (Model/Data) | Separates UI rendering from business logic and persistence, enabling independent API testing via `curl`. |
+| **Strategy / Rule-Driven Evaluation** | `classes/strategies/` (`RuleStrategy.php`, `KeywordMatchStrategy.php`, `SlidingWindowStrategy.php`, `StrategyRegistry.php`) | Dynamically evaluates incoming log payloads against configurable rules (`pattern_keyword`, `threshold_count`, `time_window_sec`, `severity`, `mitre_tactic`) in `detection_rules`. |
+
+---
+
 ## Key Capabilities
 
 - **Role-Restricted User Governance (RBAC):**
@@ -38,34 +48,6 @@ Sign in through [`login.html`](login.html) using the seeded accounts (all use pa
 
 ---
 
-## Workspaces by Role
-
-### 1. Admin Console (`index.html`)
-- **Operations Overview:** Real-time KPIs (open alerts, total logs, blocked IPs, active rules), alert queue, live audit feed, rule toggles, and SOAR block table.
-- **User Accounts:** Provision new users with custom username, password, shift, and role (`ADMIN` / `MANAGER` / `SOC_ANALYST`), search operators, and deactivate/reactivate accounts.
-- **Automation & Rules:** Toggle live stream, SOAR auto-blocking, auto-assignment, AI auto-triage, edit protected `safe_allowlist_ips`, and tune per-rule correlation thresholds, windows, and block TTLs.
-
-### 2. Manager Console (`manager-dashboard.html`)
-- **Executive KPIs & Threat Breakdown:** Monitors open alerts, active investigations, confirmed true positives, false positives, and active analyst availability.
-- **Triage & Delegate Alerts:** Inspect alert telemetry/AI playbooks and assign incidents with priority levels and notes to active SOC Analysts.
-- **Manage SOC Analysts:** Create new `SOC_ANALYST` accounts, assign shifts, update analyst permissions, and deactivate/reactivate analysts.
-- **Generate Reports:** Compile live database telemetry summaries or generate **Gemini AI Executive Briefings**.
-
-### 3. SOC Analyst Workspace (`soc-dashboard.html`)
-- **Overview & Alert Triage:** Review assigned incidents, classify alerts (`CONFIRMED`, `FALSE_POSITIVE`, `RESOLVED`), and trigger one-click Gemini AI playbooks.
-- **Discover Log Explorer:** Search normalized telemetry with filter chips or natural-language **AI Filter**, customize fields/columns, filter by time presets, and import JSON/log files directly into `api/ingest.php`.
-- **Investigate & Respond:** Pivot across correlated hosts/IPs, enforce timed firewall IP blocks, trigger IR escalations (`ESCALATE_ALERT`), and complete SOP checklists.
-- **Incident Reports:** File post-incident reports and detection rule suggestions persisted to `incident_reports`.
-
-### Shared Security Views
-- [`logs.html`](logs.html) — Security & authentication telemetry explorer
-- [`alerts.html`](alerts.html) — Standalone incident & alert triage view
-- [`blocked-ips.html`](blocked-ips.html) — Active perimeter blocks, TTL expiry, and manual block/release controls
-- [`profile.html`](profile.html) — Operator session profile and password update (`api/change_password.php`)
-- [`guide.html`](guide.html) — Built-in SIEM operations and field reference manual
-
----
-
 ## Project Structure
 
 ```text
@@ -75,28 +57,40 @@ obsidian-siem/
 │   │   ├── query.php               # Natural-language to SIEM filter translation (Gemini)
 │   │   ├── report.php              # Executive AI posture briefing generator (Gemini)
 │   │   └── triage.php              # Structured incident triage & playbook generator (Gemini)
-│   ├── _helpers.php                # Session/DB guard, RBAC, correlation/SOAR engine, Gemini client
-│   ├── alert_action.php            # Triage, assign, IR escalate, manual block/unblock IP
+│   ├── _helpers.php                # Session/DB guard, RBAC, Gemini client, delegates ingestLogs()
+│   ├── alert_action.php            # Thin controller -> AlertManager (supports frontend + SDD UT-04 payloads)
 │   ├── automation_settings.php     # Admin/Manager automation toggles & SOAR allowlist
 │   ├── change_password.php         # Authenticated password update
-│   ├── dashboard_data.php          # Aggregated KPIs, alerts, logs, rules, blocks, analysts, reports
-│   ├── ingest.php                  # Log ingestion API (Session or X-API-Key auth)
-│   ├── login.php                   # Password verification, role normalization & session creation
-│   ├── logout.php                  # Session termination & audit logging
+│   ├── dashboard_data.php          # Thin controller -> AlertManager::getDashboardStats()
+│   ├── ingest.php                  # Thin controller -> LogIngestionEngine (Session or X-API-Key auth)
+│   ├── login.php                   # Thin controller -> AuthController::login()
+│   ├── logout.php                  # Thin controller -> AuthController::logout()
 │   ├── profile.php                 # Active operator profile endpoint
-│   ├── register.php                # Disabled (returns HTTP 403 per RBAC policy)
+│   ├── register.php                # Thin controller -> AuthController::register() (HTTP 403 disabled)
 │   ├── reports_action.php          # Saves analyst post-incident reports to MySQL
 │   ├── rules_action.php            # Admin detection rule threshold/window/TTL tuning
 │   ├── simulate_attack.php         # Attack burst & correlation simulator (?scenario=brute_force|sqli|powershell|sudo|c2)
 │   ├── users.php                   # Admin/Manager user listing and provisioning
 │   └── users_action.php            # Account activation/deactivation, shift & permission updates
+├── classes/
+│   ├── strategies/
+│   │   ├── RuleStrategy.php        # Strategy interface
+│   │   ├── KeywordMatchStrategy.php# Single-event keyword match strategy
+│   │   ├── SlidingWindowStrategy.php# Sliding-window burst correlation strategy
+│   │   └── StrategyRegistry.php    # Maps detection_rules rows to active strategies
+│   ├── AlertManager.php            # SDD Figure 5 AlertManager
+│   ├── AuthController.php          # SDD Figure 5 AuthController
+│   └── LogIngestionEngine.php      # SDD Figure 5 LogIngestionEngine
 ├── config/
-│   └── db.php                      # PDO MySQL connection & .env loader
+│   └── db.php                      # Singleton DatabaseConnection + .env loader
 ├── CSS/
 │   └── style.css                   # OBSIDIAN dark glass UI design system
 ├── JS/
 │   └── main.js                     # Shared auth guard, RBAC UI, live polling, KQL/AI search & inspector
-├── .env                            # Local environment variables (not committed; holds GEMINI_API_KEY)
+├── tests/
+│   └── smoke_test.sh               # Automated UT-01..UT-04, RBAC, correlation & dedup tests
+├── .env.example                    # Placeholder config (copy to .env locally; never commit .env)
+├── .gitignore                      # Excludes .env, logs, and local attachments
 ├── .htaccess                       # Cache-control headers for HTML/CSS/JS
 ├── obsidian_siem.sql               # Complete MariaDB / MySQL 8+ schema & seed data
 ├── index.html                      # Admin Console
@@ -108,4 +102,18 @@ obsidian-siem/
 ├── blocked-ips.html                # Blocked IPs page
 ├── profile.html                    # Operator Profile page
 ├── guide.html                      # SIEM Operations Guide
+├── ADMIN_GUIDE.md                  # Administrator guide
 └── README.md                       # Project documentation
+```
+
+---
+
+## Setup & Testing (XAMPP / LAMP)
+
+1. Import `obsidian_siem.sql` into MySQL / MariaDB (creates the `obsidian_siem` database, tables, triggers, and seed data).
+2. Copy `.env.example` to `.env` and fill in your database credentials and optional `GEMINI_API_KEY` / `SIEM_INGEST_API_KEY`.
+3. Place this folder under `htdocs/obsidian-siem` (or your Apache web root) and open `http://localhost/obsidian-siem/login.html`.
+4. Run the automated smoke test suite:
+   ```bash
+   BASE_URL="http://localhost/obsidian-siem" bash tests/smoke_test.sh
+   ```

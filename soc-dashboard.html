@@ -604,7 +604,7 @@
         f.addEventListener('change', function() { refreshTable(document.querySelector(f.dataset.tableFilter)); });
     });
 
-    /* Live Respond actions synced to SQLite */
+    /* Live Respond actions synced to MySQL */
     window.socContainAction = async function(btn, target) {
         var targetVal = String(target || '').trim();
         if (!targetVal || targetVal === '--') {
@@ -751,7 +751,7 @@
         return DEFAULT_COLUMNS.slice();
     })();
 
-    // Live SQLite logs mapped into ECS records
+    // Live MySQL logs mapped into ECS records
     var ALL_SECURITY_LOGS = [];
     function mapDbLogToEcs(log) {
         var extra = {};
@@ -2086,7 +2086,7 @@
         });
     }
 
-    // Hook used by live SQLite sync to refresh Kibana Discover + Auth Chart
+    // Hook used by live MySQL sync to refresh Kibana Discover + Auth Chart
     window.__socUpdateDiscoverLogs = function(dbLogs) {
         ALL_SECURITY_LOGS = (dbLogs || []).map(mapDbLogToEcs);
         if (!userPinnedTimeRange) {
@@ -2117,7 +2117,7 @@
     updateAuthenticationChart();
     renderTable();
 
-    /* Report form wired to PostgreSQL/SQLite backend */
+    /* Report form wired to MySQL backend */
     var rptSubmit = document.getElementById('rpt-submit');
     if (rptSubmit) {
         rptSubmit.addEventListener('click', async function() {
