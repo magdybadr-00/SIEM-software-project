@@ -3,333 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#090909">
+    <meta name="theme-color" content="#000000">
     <meta name="description" content="OBSIDIAN SIEM — Security Operations Manager Console">
     <title>OBSIDIAN SIEM | Manager Console</title>
-    <link rel="stylesheet" href="CSS/styles.css">
-    <style>
-        :root {
-            --mgr-accent: #f5f5f5;
-            --mgr-accent-light: #ffffff;
-            --mgr-neutral: #a3a3a3;
-            --mgr-info: #94a3b8;
-            --mgr-danger: #ef4444;
-            --mgr-warn: #f59e0b;
-        }
-
-        .mgr-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 2px 7px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .04em;
-            text-transform: uppercase;
-        }
-        .badge-mgr-green  { background: rgba(16,185,129,.12); color: #10b981; border: 1px solid rgba(16,185,129,.25); }
-        .badge-mgr-purple { background: rgba(255,255,255,.06); color: #f5f5f5; border: 1px solid rgba(255,255,255,.14); }
-        .badge-mgr-blue   { background: rgba(148,163,184,.12); color: #94a3b8; border: 1px solid rgba(148,163,184,.25); }
-        .badge-mgr-red    { background: rgba(239,68,68,.12); color: #ef4444; border: 1px solid rgba(239,68,68,.25); }
-        .badge-mgr-amber  { background: rgba(245,158,11,.12); color: #f59e0b; border: 1px solid rgba(245,158,11,.25); }
-        .badge-mgr-gray   { background: rgba(255,255,255,.04); color: #737373; border: 1px solid rgba(255,255,255,.08); }
-
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-            gap: 14px;
-            margin-bottom: 18px;
-        }
-        .kpi-card {
-            background: #121212;
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 8px;
-            padding: 16px;
-            position: relative;
-            overflow: hidden;
-            transition: border-color .12s ease, background .12s ease;
-        }
-        .kpi-card:hover {
-            border-color: rgba(255,255,255,.14);
-            background: #181818;
-        }
-        .kpi-card-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-        .kpi-label {
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #737373;
-        }
-        .kpi-value {
-            font-size: 26px;
-            font-weight: 700;
-            line-height: 1.1;
-            margin-bottom: 4px;
-            color: #f5f5f5;
-            font-family: 'JetBrains Mono', 'SF Mono', Monaco, Consolas, monospace;
-            font-variant-numeric: tabular-nums;
-        }
-        .kpi-sub {
-            font-size: 11px;
-            color: #737373;
-        }
-
-        .mgr-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 6px;
-            border: none;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all .14s ease;
-        }
-        .mgr-btn-green  { background: #f5f5f5; color: #090909; }
-        .mgr-btn-green:hover { background: #ffffff; box-shadow: 0 0 12px rgba(255,255,255,.15); }
-        .mgr-btn-purple { background: rgba(255,255,255,.06); color: #f5f5f5; border: 1px solid rgba(255,255,255,.14); }
-        .mgr-btn-purple:hover { background: rgba(255,255,255,.1); }
-        .mgr-btn-outline {
-            background: transparent;
-            border: 1px solid rgba(255,255,255,.08);
-            color: #a3a3a3;
-        }
-        .mgr-btn-outline:hover {
-            border-color: rgba(255,255,255,.14);
-            color: #f5f5f5;
-        }
-
-        .report-card {
-            background: #181818;
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 8px;
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 14px;
-            transition: border-color .12s ease;
-        }
-        .report-card:hover { border-color: rgba(255,255,255,.14); }
-        .report-icon {
-            width: 36px; height: 36px;
-            border-radius: 8px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 18px;
-            background: rgba(255,255,255,.06);
-            color: #f5f5f5;
-        }
-
-        .assign-modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,.7);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
-            padding: 14px;
-        }
-        .assign-modal.open { display: flex; }
-        .modal-card {
-            background: rgba(18, 18, 18, 0.92);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border: 1px solid rgba(255,255,255,.14);
-            border-radius: 12px;
-            width: 100%;
-            max-width: 540px;
-            box-shadow: 0 20px 40px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.12);
-            overflow: hidden;
-            animation: modalPop .2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        @keyframes modalPop {
-            from { opacity: 0; transform: scale(.97); }
-            to   { opacity: 1; transform: scale(1); }
-        }
-        .modal-header {
-            padding: 16px 18px;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .modal-body {
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-        .modal-footer {
-            padding: 12px 18px;
-            border-top: 1px solid rgba(255,255,255,.08);
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            background: #121212;
-        }
-
-        .perm-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 18px;
-        }
-        .analyst-card {
-            background: #181818;
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 8px;
-            padding: 18px;
-        }
-        .analyst-card-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding-bottom: 14px;
-            border-bottom: 1px solid rgba(255,255,255,.05);
-            margin-bottom: 14px;
-        }
-        .analyst-avatar {
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            background: rgba(255,255,255,.08);
-            border: 1px solid rgba(255,255,255,.14);
-            color: #f5f5f5;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 15px;
-        }
-        .perm-toggle-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 7px 0;
-            border-bottom: 1px solid rgba(255,255,255,.04);
-            font-size: 12px;
-        }
-        .perm-toggle-row:last-child { border-bottom: none; }
-        .perm-toggle-row label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            color: #a3a3a3;
-        }
-        .perm-toggle-row input[type="checkbox"] {
-            accent-color: #10b981;
-            cursor: pointer;
-            width: 14px;
-            height: 14px;
-        }
-
-        .chart-bar-container {
-            display: flex;
-            align-items: flex-end;
-            gap: 12px;
-            height: 140px;
-            padding: 8px 0 0;
-            border-bottom: 1px solid rgba(255,255,255,.05);
-        }
-        .chart-col {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            height: 100%;
-            justify-content: flex-end;
-        }
-        .chart-col-fill {
-            width: 100%;
-            border-radius: 4px 4px 0 0;
-            background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.06));
-            transition: height .16s ease;
-        }
-        .chart-col-label {
-            font-size: 10px;
-            color: #737373;
-            margin-top: 6px;
-        }
-        .chart-col-val {
-            font-size: 10px;
-            font-weight: 600;
-            margin-bottom: 4px;
-            color: #a3a3a3;
-        }
-
-        .alert-detail-box {
-            display: none;
-            background: #0d0d0d;
-            border-left: 3px solid #a3a3a3;
-            padding: 14px 18px;
-            margin-top: 10px;
-            border-radius: 0 8px 8px 0;
-            font-size: 12px;
-            animation: slideDown .16s ease;
-        }
-        .alert-detail-box.open { display: block; }
-        .detail-meta-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 12px;
-            margin-bottom: 12px;
-        }
-        .detail-meta-grid dt {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #737373;
-            margin-bottom: 3px;
-        }
-        .detail-meta-grid dd {
-            font-size: 12px;
-            font-family: 'JetBrains Mono', 'SF Mono', Monaco, Consolas, monospace;
-            color: #f5f5f5;
-            margin: 0;
-        }
-
-        .report-preview-panel {
-            background: #181818;
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 8px;
-            padding: 22px;
-            margin-top: 18px;
-        }
-        .report-header-banner {
-            border-bottom: 2px solid rgba(255,255,255,.14);
-            padding-bottom: 14px;
-            margin-bottom: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-    </style>
+    <link rel="stylesheet" href="CSS/style.css?v=20261217b">
 </head>
 <body data-access="manager">
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-        <a class="brand" href="#mgr-overview" data-view-link="mgr-overview" aria-label="OBSIDIAN SIEM Manager Console">
-            <span class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false">
-                    <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6Z"/>
-                    <circle cx="12" cy="12" r="3.2"/>
-                    <circle class="brand-eye-pupil" cx="12" cy="12" r="1.15"/>
-                    <path class="brand-eye-scan" d="M15.2 15.2 18 18"/>
-                </svg>
-            </span>
-            <span class="brand-name">OBSIDIAN <span>SIEM</span><small>SECURITY MANAGER</small></span>
-        </a>
+        <div class="sidebar-brand-row">
+            <a class="brand in-brand-row" href="#mgr-overview" data-view-link="mgr-overview" aria-label="OBSIDIAN SIEM Manager Console">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" focusable="false">
+                        <path d="M16 2.5 5 6.8v7.6c0 6.8 4.6 12.6 11 14.6 6.4-2 11-7.8 11-14.6V6.8L16 2.5Z"/>
+                        <text x="16" y="19.5" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="8.2" font-weight="800" letter-spacing="-0.2" fill="currentColor" stroke="none">OBS</text>
+                    </svg>
+                </span>
+                <span class="brand-name">OBSIDIAN <span>SIEM</span><small>SECURITY MANAGER</small></span>
+            </a>
+            <button class="sidebar-collapse-inner" type="button" data-sidebar-toggle aria-label="Hide navigation" aria-controls="sidebar" aria-expanded="true" title="Hide sidebar">«</button>
+        </div>
         <p class="nav-heading">MANAGEMENT</p>
         <nav class="primary-nav" aria-label="Manager navigation">
             <a class="nav-link active" href="#mgr-overview" data-view-link="mgr-overview">
@@ -337,9 +30,9 @@
                 <span>Executive Overview</span>
             </a>
             <a class="nav-link" href="#mgr-investigate" data-view-link="mgr-investigate">
-                <span class="nav-icon" aria-hidden="true">⚠</span>
+                <span class="nav-icon" aria-hidden="true">!</span>
                 <span>Investigate &amp; Assign</span>
-                <span class="nav-count nav-count-hot" id="open-incidents-badge">3</span>
+                <span class="nav-count nav-count-hot" id="open-incidents-badge">0</span>
             </a>
             <a class="nav-link" href="#mgr-reports" data-view-link="mgr-reports">
                 <span class="nav-icon" aria-hidden="true">▤</span>
@@ -358,13 +51,16 @@
             <div class="sidebar-status">
                 <span class="status-orbit" aria-hidden="true"><span></span></span>
                 <div><strong>SIEM Manager</strong><small>UTC: <time data-live-clock>2026-10-20 00:00:00</time></small></div>
-                <span class="live-dot" aria-label="Live"></span>
+                <span class="live-dot" aria-label="ACTIVATED"></span>
             </div>
-            <a class="profile-card logout-link" href="login.html">
-                <span class="avatar" data-account-initial>M</span>
-                <span class="profile-copy"><strong data-account-name>Manager</strong><small>Security Operations Manager &middot; Sign out</small></span>
-                <span class="profile-menu" aria-hidden="true">&#8618;</span>
-            </a>
+            <div class="sidebar-account-footer">
+                <a class="profile-card" href="profile.html" title="View profile &amp; change password">
+                    <span class="avatar" data-account-initial>M</span>
+                    <span class="profile-copy"><strong data-account-name>Manager</strong><small data-account-role>Security Operations Manager</small></span>
+                    <span class="profile-menu" aria-hidden="true">→</span>
+                </a>
+                <a class="logout-link" href="login.html"><span class="nav-icon">↪</span>Sign out</a>
+            </div>
         </div>
     </aside>
 
@@ -373,15 +69,16 @@
     <main class="main-area">
         <header class="topbar">
             <div class="topbar-leading">
-                <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
+                <button class="sidebar-toggle" id="mobile-menu" type="button" data-sidebar-toggle aria-label="Hide navigation" aria-controls="sidebar" aria-expanded="true" title="Hide sidebar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+                </button>
                 <div class="breadcrumbs"><span>Manager Console</span><span class="crumb-separator">/</span><strong id="view-breadcrumb">Executive Overview</strong></div>
             </div>
             <div class="topbar-actions">
                 <span class="secure-pill">
                     <span class="live-dot"></span>
-                    <span>Manager Access &middot; Operations &amp; Audit</span>
+                    <span>Manager Console &middot; ACTIVATED</span>
                 </span>
-                <div class="topbar-avatar" data-account-initial aria-label="Manager account">M</div>
             </div>
         </header>
 
@@ -390,48 +87,44 @@
             <!-- 1. EXECUTIVE OVERVIEW (READ / VIEW) -->
             <section class="view-panel active" id="view-mgr-overview" data-view="mgr-overview">
                 <div class="page-heading">
-                    <div>
-                        <div class="eyebrow"><span class="eyebrow-mark"></span> <time data-live-clock>2026-10-20 00:00:00</time> UTC / EXECUTIVE DASHBOARD</div>
-                        <h1>Security operations <span>overview.</span></h1>
-                        <p class="page-description">Consolidated metrics, SOC incident resolution throughput, and threat landscape posture.</p>
-                    </div>
+                    <h1>Executive Overview</h1>
                     <div style="display:flex;gap:.5rem;">
                         <button type="button" class="mgr-btn mgr-btn-green" data-view-link="mgr-reports">&#10515; Generate Report</button>
-                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="showToast('Executive dashboard refreshed.')">&#8635; Refresh</button>
+                        <button type="button" class="mgr-btn mgr-btn-outline" id="mgr-overview-refresh">&#8635; Refresh</button>
                     </div>
                 </div>
 
                 <!-- KPI Cards -->
-                <div class="kpi-grid">
+                <div class="kpi-grid kpi-grid-3">
                     <div class="kpi-card">
-                        <div class="kpi-card-top"><span class="kpi-label">Ingested Events</span><span class="mgr-badge badge-mgr-green">Live</span></div>
-                        <div class="kpi-value" id="kpi-events">4.28M</div>
-                        <div class="kpi-sub">&#8593; 14% vs last 24h &middot; 4,280 EPS</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-card-top"><span class="kpi-label">Open Alerts</span><span class="mgr-badge badge-mgr-red" id="open-alerts-count">3 Active</span></div>
-                        <div class="kpi-value" style="color:#ef4444;">3</div>
-                        <div class="kpi-sub">1 High &middot; 1 Medium &middot; 1 Low</div>
+                        <div class="kpi-card-top"><span class="kpi-label">Ingested Events</span><span class="badge badge-state-active">ACTIVATED</span></div>
+                        <div class="kpi-value tabular-nums" id="kpi-events">0</div>
+                        <div class="kpi-sub">Normalized telemetry records</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-card-top"><span class="kpi-label">Mean Time to Detect (MTTD)</span><span class="mgr-badge badge-mgr-purple">SLA: &lt; 10m</span></div>
-                        <div class="kpi-value">3.8 min</div>
-                        <div class="kpi-sub">&#8595; 18% improvement this month</div>
+                        <div class="kpi-card-top"><span class="kpi-label">Open &amp; Active Alerts</span><span class="badge badge-sev-critical" id="open-alerts-count">0 Active</span></div>
+                        <div class="kpi-value tabular-nums" id="kpi-open-alerts-val">0</div>
+                        <div class="kpi-sub" id="kpi-open-sub">Requiring triage or delegation</div>
                     </div>
-                    <div class="kpi-card" style="border-left: 3px solid var(--mgr-info);">
-                        <div class="kpi-card-top"><span class="kpi-label">Mean Time to Respond (MTTR)</span><span class="mgr-badge badge-mgr-blue">SLA: &lt; 30m</span></div>
-                        <div class="kpi-value">14.2 min</div>
-                        <div class="kpi-sub">Within SLA performance target</div>
+                    <div class="kpi-card">
+                        <div class="kpi-card-top"><span class="kpi-label">Auto-Correlated Events</span><span class="badge badge-neutral">Pipeline Active</span></div>
+                        <div class="kpi-value tabular-nums" id="kpi-correlated">0</div>
+                        <div class="kpi-sub" id="kpi-correlated-sub">Matched across active rules</div>
                     </div>
-                    <div class="kpi-card" style="border-left: 3px solid #10b981;">
-                        <div class="kpi-card-top"><span class="kpi-label">SLA Compliance Rate</span><span class="mgr-badge badge-mgr-green">98.4%</span></div>
-                        <div class="kpi-value" style="color:#34d399;">98.4%</div>
-                        <div class="kpi-sub">27 of 28 resolved on target</div>
+                    <div class="kpi-card">
+                        <div class="kpi-card-top"><span class="kpi-label">SOAR Active Blocks</span><span class="badge badge-neutral">Auto-Expire TTL</span></div>
+                        <div class="kpi-value tabular-nums" id="kpi-soar-blocks">0</div>
+                        <div class="kpi-sub" id="kpi-soar-sub">Containment guardrails enforced</div>
                     </div>
-                    <div class="kpi-card" style="border-left: 3px solid var(--mgr-neutral);">
-                        <div class="kpi-card-top"><span class="kpi-label">Active SOC Analysts</span><span class="mgr-badge badge-mgr-purple">On Shift</span></div>
-                        <div class="kpi-value">3</div>
-                        <div class="kpi-sub">Saliem, Ahmed, Nour on duty</div>
+                    <div class="kpi-card">
+                        <div class="kpi-card-top"><span class="kpi-label">Triage Closure Rate</span><span class="badge badge-neutral">Live SLA</span></div>
+                        <div class="kpi-value tabular-nums" id="kpi-closure-rate">0%</div>
+                        <div class="kpi-sub" id="kpi-closure-sub">0 of 0 alerts resolved</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-card-top"><span class="kpi-label">Active SOC Analysts</span><span class="badge badge-state-active">ACTIVATED</span></div>
+                        <div class="kpi-value tabular-nums" id="kpi-active-analysts">0</div>
+                        <div class="kpi-sub" id="kpi-analysts-sub">Loading analyst roster...</div>
                     </div>
                 </div>
 
@@ -440,55 +133,55 @@
                     <article class="panel" style="padding:1.25rem;">
                         <div class="panel-heading" style="padding:0 0 1rem;border-bottom:1px solid var(--border);">
                             <div>
-                                <div class="panel-title-row"><span class="section-mark" style="background:var(--mgr-accent);"></span><h2>Weekly Incident Volume &amp; Resolution Trend</h2></div>
-                                <p style="font-size:.78rem;color:var(--text-muted);">Incidents detected vs. closed by the SOC over the past 7 days.</p>
+                                <div class="panel-title-row"><span class="section-mark"></span><h2>Incident Volume by Severity &amp; Pipeline State</h2></div>
+                                <p style="font-size:.78rem;color:var(--text-muted);">Live SQLite incident distribution across detection severity and triage outcomes.</p>
                             </div>
-                            <span class="mgr-badge badge-mgr-green">7-Day Trend</span>
+                            <span class="badge badge-neutral">Live Telemetry</span>
                         </div>
-                        <div class="chart-bar-container">
-                            <div class="chart-col"><div class="chart-col-val">8</div><div class="chart-col-fill" style="height:45%;"></div><div class="chart-col-label">Mon</div></div>
-                            <div class="chart-col"><div class="chart-col-val">12</div><div class="chart-col-fill" style="height:65%;"></div><div class="chart-col-label">Tue</div></div>
-                            <div class="chart-col"><div class="chart-col-val">15</div><div class="chart-col-fill" style="height:80%;"></div><div class="chart-col-label">Wed</div></div>
-                            <div class="chart-col"><div class="chart-col-val">9</div><div class="chart-col-fill" style="height:50%;"></div><div class="chart-col-label">Thu</div></div>
-                            <div class="chart-col"><div class="chart-col-val">18</div><div class="chart-col-fill" style="height:95%;background:var(--mgr-danger);"></div><div class="chart-col-label">Fri</div></div>
-                            <div class="chart-col"><div class="chart-col-val">6</div><div class="chart-col-fill" style="height:35%;"></div><div class="chart-col-label">Sat</div></div>
-                            <div class="chart-col"><div class="chart-col-val">4</div><div class="chart-col-fill" style="height:25%;"></div><div class="chart-col-label">Sun</div></div>
+                        <div class="chart-bar-container" id="mgr-weekly-bars">
+                            <div class="chart-col"><div class="chart-col-val">0</div><div class="chart-col-fill" style="height:10%;"></div><div class="chart-col-label">Critical</div></div>
+                            <div class="chart-col"><div class="chart-col-val">0</div><div class="chart-col-fill" style="height:10%;"></div><div class="chart-col-label">High</div></div>
+                            <div class="chart-col"><div class="chart-col-val">0</div><div class="chart-col-fill" style="height:10%;"></div><div class="chart-col-label">Medium</div></div>
+                            <div class="chart-col"><div class="chart-col-val">0</div><div class="chart-col-fill" style="height:10%;"></div><div class="chart-col-label">Open</div></div>
+                            <div class="chart-col"><div class="chart-col-val">0</div><div class="chart-col-fill" style="height:10%;"></div><div class="chart-col-label">Invest.</div></div>
+                            <div class="chart-col"><div class="chart-col-val">0</div><div class="chart-col-fill" style="height:10%;"></div><div class="chart-col-label">TP</div></div>
+                            <div class="chart-col"><div class="chart-col-val">0</div><div class="chart-col-fill" style="height:10%;"></div><div class="chart-col-label">FP</div></div>
                         </div>
-                        <div style="display:flex;justify-content:space-between;padding-top:.75rem;font-size:.75rem;color:var(--text-muted);">
-                            <span>Total weekly incidents: <strong>72</strong></span>
-                            <span>Resolved by SOC: <strong style="color:var(--mgr-accent-light);">68 (94.4%)</strong></span>
-                            <span>Escalated to Engineering: <strong>4</strong></span>
+                        <div style="display:flex;justify-content:space-between;padding-top:.75rem;font-size:.75rem;color:var(--text-muted);" id="mgr-weekly-summary">
+                            <span>Total alerts: <strong style="color:#FFFFFF;">0</strong></span>
+                            <span>Resolved / Classified: <strong style="color:#FFFFFF;">0</strong></span>
+                            <span>Escalated to IR: <strong style="color:#FFFFFF;">0</strong></span>
                         </div>
                     </article>
 
                     <article class="panel" style="padding:1.25rem;">
                         <div class="panel-heading" style="padding:0 0 1rem;border-bottom:1px solid var(--border);">
                             <div>
-                                <div class="panel-title-row"><span class="section-mark" style="background:var(--mgr-neutral);"></span><h2>Classification Ratio</h2></div>
-                                <p style="font-size:.78rem;color:var(--text-muted);">SOC Triage Accuracy</p>
+                                <div class="panel-title-row"><span class="section-mark"></span><h2>Classification Ratio</h2></div>
+                                <p style="font-size:.78rem;color:var(--text-muted);">Live SOC Triage Accuracy</p>
                             </div>
                         </div>
                         <div style="padding:1rem 0;display:flex;flex-direction:column;gap:.9rem;">
                             <div>
                                 <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.35rem;">
-                                    <span style="font-weight:600;color:#f87171;">True Positives (Real Threats)</span>
-                                    <strong>74%</strong>
+                                    <span style="font-weight:600;color:#FFFFFF;">True Positives (Real Threats)</span>
+                                    <strong class="tabular-nums" style="color:#FFFFFF;" id="mgr-tp-pct">0%</strong>
                                 </div>
                                 <div style="width:100%;height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
-                                    <div style="width:74%;height:100%;background:#ef4444;border-radius:4px;"></div>
+                                    <div id="mgr-tp-bar" style="width:0%;height:100%;background:#FFFFFF;border-radius:4px;transition:width .3s ease;"></div>
                                 </div>
                             </div>
                             <div>
                                 <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.35rem;">
-                                    <span style="font-weight:600;color:#34d399;">False Positives (Benign)</span>
-                                    <strong>26%</strong>
+                                    <span style="font-weight:600;color:var(--text-secondary);">False Positives (Benign)</span>
+                                    <strong class="tabular-nums" style="color:var(--text-secondary);" id="mgr-fp-pct">0%</strong>
                                 </div>
                                 <div style="width:100%;height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
-                                    <div style="width:26%;height:100%;background:#10b981;border-radius:4px;"></div>
+                                    <div id="mgr-fp-bar" style="width:0%;height:100%;background:#71717A;border-radius:4px;transition:width .3s ease;"></div>
                                 </div>
                             </div>
-                            <div style="margin-top:.5rem;background:#181818;padding:.75rem;border-radius:6px;font-size:.75rem;color:var(--text-muted);line-height:1.5;">
-                                &#10003; Rule tuning by Admin reduced false positives by 12% in the last 14 days.
+                            <div id="mgr-ratio-note" style="margin-top:.5rem;background:var(--bg-base);border:1px solid var(--border-subtle);padding:.75rem;border-radius:6px;font-size:.75rem;color:var(--text-muted);line-height:1.5;">
+                                Synchronizing classification telemetry from database...
                             </div>
                         </div>
                     </article>
@@ -498,17 +191,19 @@
                 <section class="panel table-panel">
                     <div class="panel-heading">
                         <div>
-                            <div class="panel-title-row"><span class="section-mark" style="background:var(--mgr-info);"></span><h2>Live Ingestion &amp; Security Logs Feed</h2></div>
-                            <p>Aggregated telemetry across Domain Controllers, Firewalls, WAF, and EDR.</p>
+                            <div class="panel-title-row"><span class="section-mark"></span><h2>Live Ingestion &amp; Security Logs Feed</h2></div>
+                            <p>Aggregated telemetry across domain controllers, firewalls, WAF, PowerShell, and background streams.</p>
                         </div>
                         <div class="table-tools">
-                            <label class="table-filter">Source
-                                <select aria-label="Filter logs by source" data-table-filter="#live-logs-table" data-filter-column="1">
-                                    <option value="">All Sources</option>
-                                    <option value="Windows DC">Windows DC</option>
-                                    <option value="FortiGate">FortiGate Firewall</option>
-                                    <option value="CrowdStrike">CrowdStrike EDR</option>
-                                    <option value="AWS WAF">AWS WAF</option>
+                            <label class="table-filter">Dataset
+                                <select aria-label="Filter logs by dataset" data-table-filter="#live-logs-table" data-filter-column="1">
+                                    <option value="">All Datasets</option>
+                                    <option value="system.auth">system.auth</option>
+                                    <option value="nginx.access">nginx.access</option>
+                                    <option value="windows.powershell">windows.powershell</option>
+                                    <option value="network.firewall">network.firewall</option>
+                                    <option value="system.sudo">system.sudo</option>
+                                    <option value="endpoint.process">endpoint.process</option>
                                 </select>
                             </label>
                             <label class="search-box">
@@ -522,63 +217,19 @@
                             <thead>
                                 <tr>
                                     <th>Timestamp (UTC)</th>
-                                    <th>Source</th>
-                                    <th>Event ID / Rule</th>
+                                    <th>Dataset</th>
+                                    <th>Message / Event</th>
                                     <th>User / Principal</th>
                                     <th>Source IP</th>
                                     <th>Severity</th>
-                                    <th>Action Taken</th>
+                                    <th>State</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 14:22:10</td>
-                                    <td>Windows DC</td>
-                                    <td class="table-primary">Event 4625 &middot; Failed Login Spike</td>
-                                    <td class="mono">svc_backup</td>
-                                    <td class="mono">192.168.1.105</td>
-                                    <td><span class="mgr-badge badge-mgr-red">Critical</span></td>
-                                    <td><span class="mgr-badge badge-mgr-amber">Under Triage</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 13:05:44</td>
-                                    <td>FortiGate</td>
-                                    <td class="table-primary">Rule BRUTE-09 &middot; SSH Auth Failures</td>
-                                    <td class="mono">root</td>
-                                    <td class="mono">45.33.21.90</td>
-                                    <td><span class="mgr-badge badge-mgr-amber">High</span></td>
-                                    <td><span class="mgr-badge badge-mgr-blue">Assigned</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 12:48:03</td>
-                                    <td>AWS WAF</td>
-                                    <td class="table-primary">WAF-Rule-Geo &middot; Unusual Geo Login</td>
-                                    <td class="mono">j.miller@corp</td>
-                                    <td class="mono">103.28.54.10</td>
-                                    <td><span class="mgr-badge badge-mgr-blue">Medium</span></td>
-                                    <td><span class="mgr-badge badge-mgr-green">Resolved</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 11:30:15</td>
-                                    <td>CrowdStrike</td>
-                                    <td class="table-primary">EDR-Proc &middot; PowerShell Encoded Command</td>
-                                    <td class="mono">SYSTEM</td>
-                                    <td class="mono">10.0.4.12</td>
-                                    <td><span class="mgr-badge badge-mgr-red">Critical</span></td>
-                                    <td><span class="mgr-badge badge-mgr-green">Host Isolated</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 10:14:02</td>
-                                    <td>Windows DC</td>
-                                    <td class="table-primary">Event 4672 &middot; Special Privileges Assigned</td>
-                                    <td class="mono">admin_sec</td>
-                                    <td class="mono">10.0.1.5</td>
-                                    <td><span class="mgr-badge badge-mgr-gray">Low</span></td>
-                                    <td><span class="mgr-badge badge-mgr-green">Audited</span></td>
-                                </tr>
+                                <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:18px;">Loading live telemetry...</td></tr>
                             </tbody>
                         </table>
-                        <div id="logs-empty" class="empty-row">No security logs match your search.</div>
+                        <div id="logs-empty" class="empty-row" hidden>No security logs match your search.</div>
                     </div>
                 </section>
             </section>
@@ -587,37 +238,30 @@
             <!-- 2. INVESTIGATE & ASSIGN ALERTS -->
             <section class="view-panel secondary-view" id="view-mgr-investigate" data-view="mgr-investigate" hidden>
                 <div class="page-heading">
-                    <div>
-                        <div class="eyebrow"><span class="eyebrow-mark" style="background:var(--mgr-danger);"></span> INCIDENT TRIAGE &amp; DELEGATION</div>
-                        <h1>Investigate &amp; <span>assign alerts.</span></h1>
-                        <p class="page-description">Review suspicious security activity, assess scope, and delegate investigations directly to SOC analysts.</p>
-                    </div>
-                    <button type="button" class="mgr-btn mgr-btn-outline" onclick="showToast('Incident queue synchronized.')">&#8635; Refresh Queue</button>
+                    <h1>Investigate &amp; Assign</h1>
+                    <button type="button" class="mgr-btn mgr-btn-outline" id="mgr-queue-refresh">&#8635; Refresh Queue</button>
                 </div>
 
                 <div class="panel table-panel">
                     <div class="panel-heading">
                         <div>
-                            <div class="panel-title-row"><span class="section-mark" style="background:var(--mgr-danger);"></span><h2>Open Security Incidents</h2></div>
-                            <p>Select any incident to inspect technical evidence or assign to an analyst.</p>
+                            <div class="panel-title-row"><span class="section-mark"></span><h2>Open Security Incidents</h2></div>
+                            <p>Select any incident to inspect AI triage &amp; telemetry or delegate to an active SOC Analyst.</p>
                         </div>
                         <div class="table-tools">
                             <label class="table-filter">Severity
                                 <select aria-label="Filter alerts by severity" data-table-filter="#manager-alerts-table" data-filter-column="3">
                                     <option value="">All</option>
-                                    <option value="Critical">Critical</option>
-                                    <option value="High">High</option>
-                                    <option value="Medium">Medium</option>
-                                    <option value="Low">Low</option>
+                                    <option value="CRITICAL">Critical</option>
+                                    <option value="HIGH">High</option>
+                                    <option value="MEDIUM">Medium</option>
+                                    <option value="LOW">Low</option>
                                 </select>
                             </label>
                             <label class="table-filter">Assignment
-                                <select aria-label="Filter alerts by assignment" data-table-filter="#manager-alerts-table" data-filter-column="5">
+                                <select id="mgr-assign-filter" aria-label="Filter alerts by assignment" data-table-filter="#manager-alerts-table" data-filter-column="5">
                                     <option value="">All</option>
                                     <option value="Unassigned">Unassigned</option>
-                                    <option value="soc (Saliem)">soc (Saliem)</option>
-                                    <option value="analyst_02">analyst_02 (Ahmed)</option>
-                                    <option value="analyst_03">analyst_03 (Nour)</option>
                                 </select>
                             </label>
                             <label class="search-box">
@@ -637,127 +281,15 @@
                                     <th>Severity</th>
                                     <th>Status</th>
                                     <th>Assigned Analyst</th>
-                                    <th>SLA Target</th>
+                                    <th>Last Seen</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr data-searchable id="row-ALT-501">
-                                    <td class="table-primary mono">ALT-501</td>
-                                    <td>
-                                        <strong>Brute Force &middot; 5+ Failed Domain Logins</strong>
-                                        <div style="font-size:.72rem;color:var(--text-muted);">MITRE T1110.001 &middot; Password Guessing</div>
-                                    </td>
-                                    <td class="mono" style="font-size:.8rem;">192.168.1.105 &rarr; dc01.corp</td>
-                                    <td><span class="mgr-badge badge-mgr-red">Critical</span></td>
-                                    <td><span class="mgr-badge badge-mgr-amber" id="status-ALT-501">Investigating</span></td>
-                                    <td id="assignee-ALT-501"><span class="mgr-badge badge-mgr-blue">soc (Saliem)</span></td>
-                                    <td style="font-size:.78rem;color:#f87171;">Remaining: 34m</td>
-                                    <td>
-                                        <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
-                                            <button type="button" class="mgr-btn mgr-btn-outline" onclick="toggleAlertDetails('ALT-501')">Evidence</button>
-                                            <button type="button" class="mgr-btn mgr-btn-green" onclick="openAssignModal('ALT-501', 'Brute Force · 5+ Failed Domain Logins', 'Critical', 'soc')">Assign</button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <!-- Evidence Drawer for ALT-501 -->
-                                <tr id="drawer-ALT-501" style="display:none;background:#0d1520;">
-                                    <td colspan="8" style="padding:1rem 1.5rem;">
-                                        <div class="alert-detail-box open">
-                                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;">
-                                                <h4 style="margin:0;color:var(--mgr-accent-light);">Technical Telemetry &amp; Evidence Log &mdash; ALT-501</h4>
-                                                <span class="mgr-badge badge-mgr-purple">Event Count: 48</span>
-                                            </div>
-                                            <dl class="detail-meta-grid">
-                                                <div><dt>Attacking Host</dt><dd>192.168.1.105 (Workstation-Sales-04)</dd></div>
-                                                <div><dt>Target Account</dt><dd>svc_backup, Administrator</dd></div>
-                                                <div><dt>Protocol / Port</dt><dd>Kerberos / Port 88</dd></div>
-                                                <div><dt>Recommended Containment</dt><dd>Block IP &amp; Reset Kerberos Ticket</dd></div>
-                                            </dl>
-                                            <div style="background:#121212;padding:.75rem;border-radius:6px;font-family:monospace;font-size:.76rem;color:#a3a3a3;line-height:1.6;">
-                                                <div>[2026-10-20 14:22:10] DC01 WinEvent 4625: Unknown user or bad password (svc_backup) from 192.168.1.105</div>
-                                                <div>[2026-10-20 14:22:14] DC01 WinEvent 4625: Unknown user or bad password (svc_backup) from 192.168.1.105</div>
-                                                <div>[2026-10-20 14:22:18] DC01 WinEvent 4625: Unknown user or bad password (admin_root) from 192.168.1.105</div>
-                                                <div style="color:#f87171;">[2026-10-20 14:22:22] THRESHOLD EXCEEDED: 5 failed authentications within 12 seconds.</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <tr data-searchable id="row-ALT-502">
-                                    <td class="table-primary mono">ALT-502</td>
-                                    <td>
-                                        <strong>Multiple Failed External SSH Logins</strong>
-                                        <div style="font-size:.72rem;color:var(--text-muted);">MITRE T1110.003 &middot; Password Spraying</div>
-                                    </td>
-                                    <td class="mono" style="font-size:.8rem;">45.33.21.90 &rarr; bastion.corp</td>
-                                    <td><span class="mgr-badge badge-mgr-amber">High</span></td>
-                                    <td><span class="mgr-badge badge-mgr-gray" id="status-ALT-502">Unassigned</span></td>
-                                    <td id="assignee-ALT-502"><span class="mgr-badge badge-mgr-gray">Unassigned</span></td>
-                                    <td style="font-size:.78rem;color:#f59e0b;">Remaining: 2h 15m</td>
-                                    <td>
-                                        <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
-                                            <button type="button" class="mgr-btn mgr-btn-outline" onclick="toggleAlertDetails('ALT-502')">Evidence</button>
-                                            <button type="button" class="mgr-btn mgr-btn-green" onclick="openAssignModal('ALT-502', 'Multiple Failed External SSH Logins', 'High', 'analyst_02')">Assign</button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <!-- Evidence Drawer for ALT-502 -->
-                                <tr id="drawer-ALT-502" style="display:none;background:#0d1520;">
-                                    <td colspan="8" style="padding:1rem 1.5rem;">
-                                        <div class="alert-detail-box open">
-                                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;">
-                                                <h4 style="margin:0;color:var(--mgr-accent-light);">Technical Telemetry &amp; Evidence Log &mdash; ALT-502</h4>
-                                                <span class="mgr-badge badge-mgr-amber">External Threat</span>
-                                            </div>
-                                            <dl class="detail-meta-grid">
-                                                <div><dt>Source IP / Geo</dt><dd>45.33.21.90 (ASN 63949 Linode, US)</dd></div>
-                                                <div><dt>Destination Host</dt><dd>bastion-01.corp.internal:22</dd></div>
-                                                <div><dt>Reputation Score</dt><dd style="color:#f87171;">AbuseIPDB 89% Malicious</dd></div>
-                                                <div><dt>Firewall Status</dt><dd>Dropped at edge</dd></div>
-                                            </dl>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                                <tr data-searchable id="row-ALT-503">
-                                    <td class="table-primary mono">ALT-503</td>
-                                    <td>
-                                        <strong>Unusual Sign-in Location / Geo Velocity</strong>
-                                        <div style="font-size:.72rem;color:var(--text-muted);">MITRE T1078 &middot; Valid Accounts</div>
-                                    </td>
-                                    <td class="mono" style="font-size:.8rem;">103.28.54.10 &rarr; O365 / VPN</td>
-                                    <td><span class="mgr-badge badge-mgr-blue">Medium</span></td>
-                                    <td><span class="mgr-badge badge-mgr-amber" id="status-ALT-503">Under Review</span></td>
-                                    <td id="assignee-ALT-503"><span class="mgr-badge badge-mgr-purple">analyst_03</span></td>
-                                    <td style="font-size:.78rem;color:#34d399;">Remaining: 5h 40m</td>
-                                    <td>
-                                        <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
-                                            <button type="button" class="mgr-btn mgr-btn-outline" onclick="toggleAlertDetails('ALT-503')">Evidence</button>
-                                            <button type="button" class="mgr-btn mgr-btn-green" onclick="openAssignModal('ALT-503', 'Unusual Sign-in Location / Geo Velocity', 'Medium', 'analyst_03')">Assign</button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <!-- Evidence Drawer for ALT-503 -->
-                                <tr id="drawer-ALT-503" style="display:none;background:#0d1520;">
-                                    <td colspan="8" style="padding:1rem 1.5rem;">
-                                        <div class="alert-detail-box open">
-                                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;">
-                                                <h4 style="margin:0;color:var(--mgr-accent-light);">Technical Telemetry &amp; Evidence Log &mdash; ALT-503</h4>
-                                                <span class="mgr-badge badge-mgr-blue">Impossible Travel</span>
-                                            </div>
-                                            <dl class="detail-meta-grid">
-                                                <div><dt>Account</dt><dd>sara.k@company.com</dd></div>
-                                                <div><dt>Location 1 (11:00 UTC)</dt><dd>Cairo, Egypt (197.35.x.x)</dd></div>
-                                                <div><dt>Location 2 (12:48 UTC)</dt><dd>Singapore (103.28.54.10)</dd></div>
-                                                <div><dt>Calculated Speed</dt><dd style="color:#f87171;">4,800 km/h (Physically Impossible)</dd></div>
-                                            </dl>
-                                        </div>
-                                    </td>
-                                </tr>
+                                <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">Loading open security incidents...</td></tr>
                             </tbody>
                         </table>
-                        <div id="mgr-alerts-empty" class="empty-row">No incidents match your filter criteria.</div>
+                        <div id="mgr-alerts-empty" class="empty-row" hidden>No incidents match your filter criteria.</div>
                     </div>
                 </div>
             </section>
@@ -766,50 +298,49 @@
             <!-- 3. GENERATE REPORTS (SENIOR MANAGEMENT) -->
             <section class="view-panel secondary-view" id="view-mgr-reports" data-view="mgr-reports" hidden>
                 <div class="page-heading">
-                    <div>
-                        <div class="eyebrow"><span class="eyebrow-mark" style="background:var(--mgr-accent);"></span> REPORTING &amp; COMPLIANCE</div>
-                        <h1>Generate <span>security reports.</span></h1>
-                        <p class="page-description">Create authoritative security posture reports, compliance summaries, and SLA briefings for senior leadership.</p>
+                    <h1>Generate Reports</h1>
+                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="generateSelectedReport()">Compile Live Metrics</button>
+                        <button type="button" class="mgr-btn mgr-btn-green" id="mgr-ai-report-btn" onclick="compileAiExecutiveReport()">Compile AI Brief (Gemini)</button>
                     </div>
-                    <button type="button" class="mgr-btn mgr-btn-green" onclick="generateSelectedReport()">&#9654; Compile Live Report</button>
                 </div>
 
                 <!-- Report Templates Selection -->
                 <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:1.25rem;margin-bottom:1.5rem;">
-                    <div class="report-card" style="border-left:3px solid var(--mgr-accent);">
+                    <div class="report-card">
                         <div>
-                            <div class="report-icon">&#128202;</div>
+                            <div class="report-icon">EXEC</div>
                             <h3 style="margin:.75rem 0 .35rem;font-size:1rem;">Executive Security Brief</h3>
                             <p style="font-size:.78rem;color:var(--text-muted);line-height:1.5;">High-level briefing for Board of Directors and C-suite. Overview of risk level, critical alerts, and attack vectors.</p>
                         </div>
-                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('executive')">&#10003; Select Template</button>
+                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('executive')">Select Template</button>
                     </div>
 
-                    <div class="report-card" style="border-left:3px solid var(--mgr-neutral);">
+                    <div class="report-card">
                         <div>
-                            <div class="report-icon">&#9201;</div>
+                            <div class="report-icon">SLA</div>
                             <h3 style="margin:.75rem 0 .35rem;font-size:1rem;">SOC SLA &amp; Performance</h3>
                             <p style="font-size:.78rem;color:var(--text-muted);line-height:1.5;">Operational metrics including Mean Time to Detect (MTTD), Mean Time to Respond (MTTR), and analyst resolution rates.</p>
                         </div>
-                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('sla')">&#10003; Select Template</button>
+                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('sla')">Select Template</button>
                     </div>
 
-                    <div class="report-card" style="border-left:3px solid var(--mgr-neutral);">
+                    <div class="report-card">
                         <div>
-                            <div class="report-icon">&#128196;</div>
+                            <div class="report-icon">AUDIT</div>
                             <h3 style="margin:.75rem 0 .35rem;font-size:1rem;">Regulatory Compliance Audit</h3>
                             <p style="font-size:.78rem;color:var(--text-muted);line-height:1.5;">Audit-ready report covering ISO 27001, SOC 2 Type II, and PCI-DSS log retention and access controls.</p>
                         </div>
-                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('compliance')">&#10003; Select Template</button>
+                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('compliance')">Select Template</button>
                     </div>
 
-                    <div class="report-card" style="border-left:3px solid var(--mgr-danger);">
+                    <div class="report-card">
                         <div>
-                            <div class="report-icon" style="background:rgba(239,68,68,.15);color:#f87171;">&#9888;</div>
+                            <div class="report-icon">MITRE</div>
                             <h3 style="margin:.75rem 0 .35rem;font-size:1rem;">Threat Landscape &amp; MITRE</h3>
                             <p style="font-size:.78rem;color:var(--text-muted);line-height:1.5;">Attacker tactics mapping, adversary techniques detected, false positive reduction, and detection rule efficacy.</p>
                         </div>
-                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('threat')">&#10003; Select Template</button>
+                        <button type="button" class="mgr-btn mgr-btn-outline" onclick="selectReportTemplate('threat')">Select Template</button>
                     </div>
                 </div>
 
@@ -822,7 +353,7 @@
                         </div>
                         <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;">
                             <label style="font-size:.78rem;color:var(--text-muted);">Period:
-                                <select id="report-period" style="background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.4rem .6rem;border-radius:6px;font-size:.8rem;">
+                                <select id="report-period" style="background:var(--bg-base);border:1px solid var(--border);color:var(--text-primary);padding:.4rem .6rem;border-radius:6px;font-size:.8rem;">
                                     <option value="last-24h">Last 24 Hours</option>
                                     <option value="last-7d" selected>Past 7 Days</option>
                                     <option value="last-30d">Past 30 Days (Monthly)</option>
@@ -830,7 +361,7 @@
                                 </select>
                             </label>
                             <label style="font-size:.78rem;color:var(--text-muted);">Classification:
-                                <select id="report-class" style="background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.4rem .6rem;border-radius:6px;font-size:.8rem;">
+                                <select id="report-class" style="background:var(--bg-base);border:1px solid var(--border);color:var(--text-primary);padding:.4rem .6rem;border-radius:6px;font-size:.8rem;">
                                     <option>CONFIDENTIAL &mdash; BOARD OF DIRECTORS</option>
                                     <option>INTERNAL RESTRICTED &mdash; CISO OFFICE</option>
                                     <option>EXTERNAL AUDIT</option>
@@ -843,51 +374,52 @@
                     <div class="report-preview-panel" id="report-preview-box">
                         <div class="report-header-banner">
                             <div>
-                                <span class="mgr-badge badge-mgr-green" id="preview-badge">BOARD EXECUTIVE SUMMARY</span>
+                                <span class="badge badge-neutral" id="preview-badge">BOARD EXECUTIVE SUMMARY</span>
                                 <h2 style="margin:.5rem 0 .2rem;font-size:1.35rem;" id="preview-title">Executive Cybersecurity Posture Brief</h2>
                                 <p style="margin:0;font-size:.75rem;color:var(--text-muted);" id="preview-meta">OBSIDIAN SIEM &middot; Reporting Period: Past 7 Days &middot; Generated by: Manager (SOC Lead)</p>
                             </div>
                             <div style="display:flex;gap:.5rem;">
-                                <button type="button" class="mgr-btn mgr-btn-green" onclick="exportReport('PDF')">&#128424; Export PDF</button>
-                                <button type="button" class="mgr-btn mgr-btn-outline" onclick="exportReport('CSV')">&#10515; Export CSV</button>
+                                <button type="button" class="mgr-btn mgr-btn-green" onclick="exportReport('PDF')">Export PDF</button>
+                                <button type="button" class="mgr-btn mgr-btn-outline" onclick="exportReport('CSV')">Export CSV</button>
                             </div>
                         </div>
 
                         <!-- Report Highlights -->
                         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:1rem;margin-bottom:1.25rem;">
-                            <div style="background:#121212;padding:.9rem;border-radius:8px;border:1px solid rgba(255,255,255,.08);">
+                            <div style="background:var(--bg-base);padding:.9rem;border-radius:6px;border:1px solid var(--border);">
                                 <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;">Overall Threat Level</div>
-                                <div style="font-size:1.3rem;font-weight:700;color:#f59e0b;margin-top:.2rem;">ELEVATED (GUARDED)</div>
-                                <div style="font-size:.72rem;color:var(--text-muted);">No data loss detected</div>
+                                <div style="font-size:1.3rem;font-weight:700;color:#FFFFFF;margin-top:.2rem;" id="rpt-threat-level">GUARDED</div>
+                                <div style="font-size:.72rem;color:var(--text-muted);" id="rpt-threat-sub">Monitoring telemetry</div>
                             </div>
-                            <div style="background:#121212;padding:.9rem;border-radius:8px;border:1px solid rgba(255,255,255,.08);">
+                            <div style="background:var(--bg-base);padding:.9rem;border-radius:6px;border:1px solid var(--border);">
                                 <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;">Total Ingested Telemetry</div>
-                                <div style="font-size:1.3rem;font-weight:700;color:#f3f4f6;margin-top:.2rem;">29.8M Events</div>
-                                <div style="font-size:.72rem;color:#34d399;">100% connector uptime</div>
+                                <div style="font-size:1.3rem;font-weight:700;color:var(--text-primary);margin-top:.2rem;" id="rpt-telemetry-total">0 Events</div>
+                                <div style="font-size:.72rem;color:var(--text-secondary);">Live SQLite Pipeline</div>
                             </div>
-                            <div style="background:#121212;padding:.9rem;border-radius:8px;border:1px solid rgba(255,255,255,.08);">
+                            <div style="background:var(--bg-base);padding:.9rem;border-radius:6px;border:1px solid var(--border);">
                                 <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;">Incidents Investigated</div>
-                                <div style="font-size:1.3rem;font-weight:700;color:#f5f5f5;margin-top:.2rem;">72 Incidents</div>
-                                <div style="font-size:.72rem;color:var(--text-muted);">68 Resolved &middot; 4 In Progress</div>
+                                <div style="font-size:1.3rem;font-weight:700;color:var(--text-primary);margin-top:.2rem;" id="rpt-incidents-total">0 Incidents</div>
+                                <div style="font-size:.72rem;color:var(--text-muted);" id="rpt-incidents-sub">0 Resolved &middot; 0 Active</div>
                             </div>
-                            <div style="background:#121212;padding:.9rem;border-radius:8px;border:1px solid rgba(255,255,255,.08);">
-                                <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;">Mean Detection Speed</div>
-                                <div style="font-size:1.3rem;font-weight:700;color:#34d399;margin-top:.2rem;">3.8 Minutes</div>
-                                <div style="font-size:.72rem;color:#34d399;">Beats 10m SLA by 62%</div>
+                            <div style="background:var(--bg-base);padding:.9rem;border-radius:6px;border:1px solid var(--border);">
+                                <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;">Active SOAR Blocks</div>
+                                <div style="font-size:1.3rem;font-weight:700;color:#FFFFFF;margin-top:.2rem;" id="rpt-soar-blocks">0 IPs</div>
+                                <div style="font-size:.72rem;color:var(--text-secondary);">Autonomous Containment</div>
                             </div>
                         </div>
 
                         <!-- Executive Commentary -->
-                        <div style="background:#181818;border-left:3px solid var(--mgr-accent);padding:1rem;border-radius:0 6px 6px 0;margin-bottom:1.25rem;">
-                            <h4 style="margin:0 0 .4rem;font-size:.88rem;color:var(--mgr-accent-light);">Manager's Strategic Assessment</h4>
+                        <div style="background:var(--bg-base);border:1px solid var(--border);border-left:2px solid #FFFFFF;padding:1rem;border-radius:6px;margin-bottom:1.25rem;">
+                            <h4 style="margin:0 0 .4rem;font-size:.88rem;color:#FFFFFF;">Manager's Strategic Assessment</h4>
                             <p style="margin:0;font-size:.82rem;color:var(--text-secondary);line-height:1.6;" id="preview-commentary">
-                                During this reporting window, OBSIDIAN SIEM's ingestion pipeline processed over 29 million security events across domain controllers, cloud infrastructure, and endpoint sensors. External brute-force credential stuffing accounted for 42% of observed alerts; automated defenses successfully blocked malicious origin IPs with zero unauthorized credential compromises. Recommend maintaining the elevated alert posture through next maintenance window.
+                                Click "Compile Live Metrics" for real-time telemetry aggregation or "Compile AI Brief (Gemini)" for an AI-synthesized strategic briefing grounded in current alerts.
                             </p>
+                            <ol id="preview-recommendations" class="ai-action-list" style="margin-top:.75rem;" hidden></ol>
                         </div>
 
-                        <div style="font-size:.75rem;color:var(--text-muted);display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.08);padding-top:.75rem;">
-                            <span>Audit Validation: Verified by OBSIDIAN SIEM Engine cryptographic hash.</span>
-                            <span style="color:var(--mgr-accent-light);">&#10003; Ready for CISO sign-off</span>
+                        <div style="font-size:.75rem;color:var(--text-muted);display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:.75rem;">
+                            <span>Audit Validation: Verified against OBSIDIAN SIEM live incident database.</span>
+                            <span style="color:#FFFFFF;">Ready for CISO sign-off</span>
                         </div>
                     </div>
                 </div>
@@ -897,63 +429,59 @@
             <!-- 4. AUDIT ACCESS -->
             <section class="view-panel secondary-view" id="view-mgr-audit" data-view="mgr-audit" hidden>
                 <div class="page-heading">
-                    <div>
-                        <div class="eyebrow"><span class="eyebrow-mark" style="background:var(--mgr-neutral);"></span> ACCESS &amp; ACTION AUDITING</div>
-                        <h1>System <span>access audit.</span></h1>
-                        <p class="page-description">Review who accessed the system, what actions were performed, and inspect all privileged SOC operations.</p>
-                    </div>
-                    <button type="button" class="mgr-btn mgr-btn-outline" onclick="showToast('Access audit trail exported to CSV.')">&#10515; Export Audit Log</button>
+                    <h1>Audit Access</h1>
+                    <button type="button" class="mgr-btn mgr-btn-outline" id="mgr-export-audit-btn">&#10515; Export Audit Log</button>
                 </div>
 
                 <!-- Audit Access Stats -->
                 <div class="kpi-grid">
                     <div class="kpi-card">
-                        <div class="kpi-card-top"><span class="kpi-label">Total Access Sessions</span><span class="mgr-badge badge-mgr-green">Today</span></div>
-                        <div class="kpi-value">42</div>
-                        <div class="kpi-sub">Across 4 verified accounts</div>
+                        <div class="kpi-card-top"><span class="kpi-label">Total Audit Events</span><span class="badge badge-neutral">Live</span></div>
+                        <div class="kpi-value tabular-nums" id="audit-kpi-total">0</div>
+                        <div class="kpi-sub">Immutable audit trail records</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-card-top"><span class="kpi-label">Failed Login Attempts</span><span class="mgr-badge badge-mgr-red">Alert</span></div>
-                        <div class="kpi-value" style="color:#f87171;">2</div>
-                        <div class="kpi-sub">External unauthenticated attempt</div>
+                        <div class="kpi-card-top"><span class="kpi-label">Failed Login Attempts</span><span class="badge badge-sev-critical">Alert</span></div>
+                        <div class="kpi-value tabular-nums" id="audit-kpi-failed">0</div>
+                        <div class="kpi-sub">Authentication denials logged</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-card-top"><span class="kpi-label">Privileged Operations</span><span class="mgr-badge badge-mgr-purple">Audited</span></div>
-                        <div class="kpi-value">18</div>
-                        <div class="kpi-sub">Rules, containment, assignment</div>
+                        <div class="kpi-card-top"><span class="kpi-label">SOAR &amp; Admin Ops</span><span class="badge badge-neutral">Audited</span></div>
+                        <div class="kpi-value tabular-nums" id="audit-kpi-priv">0</div>
+                        <div class="kpi-sub">Blocks, assignments, governance</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-card-top"><span class="kpi-label">Active Analyst Sessions</span><span class="mgr-badge badge-mgr-blue">Live</span></div>
-                        <div class="kpi-value">3</div>
-                        <div class="kpi-sub">admin, manager, soc</div>
+                        <div class="kpi-card-top"><span class="kpi-label">Active SOC Analysts</span><span class="badge badge-state-active">ACTIVATED</span></div>
+                        <div class="kpi-value tabular-nums" id="audit-kpi-analysts">0</div>
+                        <div class="kpi-sub" id="audit-kpi-analysts-sub">Provisioned analyst accounts</div>
                     </div>
                 </div>
 
                 <div class="panel table-panel">
                     <div class="panel-heading">
                         <div>
-                            <div class="panel-title-row"><span class="section-mark" style="background:var(--mgr-neutral);"></span><h2>Immutable Access &amp; Operations Log</h2></div>
-                            <p>Every login, alert delegation, and operational response is strictly timestamped.</p>
+                            <div class="panel-title-row"><span class="section-mark"></span><h2>Immutable Access &amp; Operations Log</h2></div>
+                            <p>Every login, alert delegation, user creation/deactivation, and operational response is strictly timestamped.</p>
                         </div>
                         <div class="table-tools">
                             <label class="table-filter">Actor
-                                <select aria-label="Filter audit by actor" data-table-filter="#manager-audit-table" data-filter-column="1">
+                                <select id="mgr-audit-actor-filter" aria-label="Filter audit by actor" data-table-filter="#manager-audit-table" data-filter-column="1">
                                     <option value="">All Actors</option>
-                                    <option value="admin">admin (Admin)</option>
-                                    <option value="manager">manager (Manager)</option>
-                                    <option value="soc">soc (SOC Analyst)</option>
-                                    <option value="saliem">saliem (SOC Analyst)</option>
+                                    <option value="AI_AUTOPILOT">AI_AUTOPILOT</option>
+                                    <option value="admin">admin</option>
+                                    <option value="manager">manager</option>
                                 </select>
                             </label>
                             <label class="table-filter">Action Type
                                 <select aria-label="Filter audit by action" data-table-filter="#manager-audit-table" data-filter-column="3">
                                     <option value="">All Actions</option>
                                     <option value="LOGIN">LOGIN</option>
+                                    <option value="AUTO_BLOCK">AUTO_BLOCK</option>
+                                    <option value="AUTO_ASSIGN">AUTO_ASSIGN</option>
                                     <option value="ALERT_ASSIGN">ALERT_ASSIGN</option>
-                                    <option value="ALERT_CLASSIFY">ALERT_CLASSIFY</option>
-                                    <option value="REPORT_GENERATE">REPORT_GENERATE</option>
+                                    <option value="ALERT_TRIAGE">ALERT_TRIAGE</option>
+                                    <option value="USER_">USER_OPS</option>
                                     <option value="PERMISSION_UPDATE">PERMISSION_UPDATE</option>
-                                    <option value="CONTAIN_THREAT">CONTAIN_THREAT</option>
                                 </select>
                             </label>
                             <label class="search-box">
@@ -977,229 +505,31 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 17:03:11</td>
-                                    <td class="table-primary mono">admin</td>
-                                    <td><span class="mgr-badge badge-mgr-red">Admin</span></td>
-                                    <td><strong>LOGIN</strong></td>
-                                    <td>Admin System Console</td>
-                                    <td class="mono">10.0.0.2</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 16:55:02</td>
-                                    <td class="table-primary mono">admin</td>
-                                    <td><span class="mgr-badge badge-mgr-red">Admin</span></td>
-                                    <td><strong>CONFIG_UPDATE</strong></td>
-                                    <td>Retention &rarr; 30d hot storage</td>
-                                    <td class="mono">10.0.0.2</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 15:40:18</td>
-                                    <td class="table-primary mono">manager</td>
-                                    <td><span class="mgr-badge badge-mgr-purple">Manager</span></td>
-                                    <td><strong>ALERT_ASSIGN</strong></td>
-                                    <td>Incident ALT-501 &rarr; soc (Saliem)</td>
-                                    <td class="mono">10.0.0.8</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 15:38:00</td>
-                                    <td class="table-primary mono">manager</td>
-                                    <td><span class="mgr-badge badge-mgr-purple">Manager</span></td>
-                                    <td><strong>PERMISSION_UPDATE</strong></td>
-                                    <td>Granted IP Quarantine to analyst_02</td>
-                                    <td class="mono">10.0.0.8</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 14:23:00</td>
-                                    <td class="table-primary mono">soc</td>
-                                    <td><span class="mgr-badge badge-mgr-blue">SOC Analyst</span></td>
-                                    <td><strong>ALERT_CLASSIFY</strong></td>
-                                    <td>Marked ALT-501 as True Positive</td>
-                                    <td class="mono">10.0.2.14</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 14:22:01</td>
-                                    <td class="table-primary mono">soc</td>
-                                    <td><span class="mgr-badge badge-mgr-blue">SOC Analyst</span></td>
-                                    <td><strong>LOGIN</strong></td>
-                                    <td>SOC Analyst Workspace</td>
-                                    <td class="mono">10.0.2.14</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 14:24:45</td>
-                                    <td class="table-primary mono">soc</td>
-                                    <td><span class="mgr-badge badge-mgr-blue">SOC Analyst</span></td>
-                                    <td><strong>CONTAIN_THREAT</strong></td>
-                                    <td>Blocked IP 192.168.1.105 via Perimeter FW</td>
-                                    <td class="mono">10.0.2.14</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 09:14:52</td>
-                                    <td class="table-primary mono">manager</td>
-                                    <td><span class="mgr-badge badge-mgr-purple">Manager</span></td>
-                                    <td><strong>LOGIN</strong></td>
-                                    <td>Manager Console</td>
-                                    <td class="mono">10.0.0.8</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-20 09:18:30</td>
-                                    <td class="table-primary mono">manager</td>
-                                    <td><span class="mgr-badge badge-mgr-purple">Manager</span></td>
-                                    <td><strong>REPORT_GENERATE</strong></td>
-                                    <td>Q3 Security Posture Executive Brief</td>
-                                    <td class="mono">10.0.0.8</td>
-                                    <td><span class="mgr-badge badge-mgr-green">Success</span></td>
-                                </tr>
-                                <tr data-searchable>
-                                    <td class="mono" style="font-size:.78rem;">2026-10-19 22:45:11</td>
-                                    <td class="table-primary mono">unknown</td>
-                                    <td><span class="mgr-badge badge-mgr-gray">External</span></td>
-                                    <td><strong>LOGIN_FAIL</strong></td>
-                                    <td>Console Sign-In (Bad credentials)</td>
-                                    <td class="mono">185.220.101.5</td>
-                                    <td><span class="mgr-badge badge-mgr-red">Denied</span></td>
-                                </tr>
+                                <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:18px;">Loading audit trail...</td></tr>
                             </tbody>
                         </table>
-                        <div id="mgr-audit-empty" class="empty-row">No audit trail records match your filter.</div>
+                        <div id="mgr-audit-empty" class="empty-row" hidden>No audit trail records match your filter.</div>
                     </div>
                 </div>
             </section>
 
 
-            <!-- 5. MANAGE USERS & ROLES (SOC ANALYST PERMISSIONS) -->
+            <!-- 5. MANAGE USERS & ROLES (SOC ANALYST ACCOUNTS & PERMISSIONS) -->
             <section class="view-panel secondary-view" id="view-mgr-roles" data-view="mgr-roles" hidden>
                 <div class="page-heading">
                     <div>
-                        <div class="eyebrow"><span class="eyebrow-mark" style="background:var(--mgr-accent);"></span> SOC TEAM GOVERNANCE &amp; RBAC</div>
-                        <h1>Manage users <span>&amp; roles.</span></h1>
-                        <p class="page-description">Configure SOC tier levels, assign operational shifts, and grant fine-grained permissions to analysts.</p>
+                        <h1>Manage SOC Analysts &amp; Permissions</h1>
+                        <p style="margin:.25rem 0 0;font-size:.8rem;color:var(--text-muted);">Managers can create, deactivate/reactivate, and configure shifts &amp; permissions for SOC Analysts only (audit history preserved).</p>
                     </div>
-                    <button type="button" class="mgr-btn mgr-btn-green" id="btn-save-all-perms" onclick="showToast('All analyst permissions synchronized and active.')">&#10003; Save All Permissions</button>
+                    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+                        <span class="badge badge-state-saved" id="perms-save-state">Saved</span>
+                        <button type="button" class="mgr-btn mgr-btn-outline" id="mgr-create-analyst-btn">+ Create SOC Analyst</button>
+                        <button type="button" class="mgr-btn mgr-btn-green" id="btn-save-all-perms" onclick="saveAllPermissions()">Save All Analysts</button>
+                    </div>
                 </div>
 
-                <div class="perm-grid">
-                    <!-- Analyst 1: soc / saliem -->
-                    <div class="analyst-card">
-                        <div class="analyst-card-header">
-                            <div class="analyst-avatar">S</div>
-                            <div style="flex:1;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;">
-                                    <h3 style="margin:0;font-size:1rem;">soc &middot; Saliem Abuljubien</h3>
-                                    <span class="mgr-badge badge-mgr-green">Active Shift</span>
-                                </div>
-                                <div style="font-size:.75rem;color:var(--text-muted);margin-top:.2rem;">Tier 2 &middot; Incident Response Specialist</div>
-                            </div>
-                        </div>
-
-                        <div style="margin-bottom:.85rem;display:flex;gap:.5rem;align-items:center;">
-                            <label style="font-size:.74rem;color:var(--text-muted);">Assigned Shift:
-                                <select style="background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.25rem .5rem;border-radius:4px;font-size:.75rem;">
-                                    <option selected>Morning (08:00 &ndash; 16:00 UTC)</option>
-                                    <option>Evening (16:00 &ndash; 00:00 UTC)</option>
-                                    <option>Night (00:00 &ndash; 08:00 UTC)</option>
-                                </select>
-                            </label>
-                        </div>
-
-                        <div style="font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.5rem;">Permission Grants</div>
-                        <div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('soc', 'View Dashboards &amp; Logs', this.checked)"> View Dashboards &amp; Logs</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('soc', 'Triage &amp; Investigate Alerts', this.checked)"> Triage &amp; Investigate Alerts</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('soc', 'Classify True / False Positives', this.checked)"> Classify True / False Positives</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('soc', 'Contain Threats (Block IP / Isolate)', this.checked)"> Contain Threats (Block IP / Isolate)</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('soc', 'Escalate Incidents', this.checked)"> Escalate Incidents to Engineering</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" onchange="recordPermChange('soc', 'Tune Detection Rules', this.checked)"> Tune Detection Rules (Admin Only)</label><span class="mgr-badge badge-mgr-gray">Disabled</span></div>
-                        </div>
-
-                        <div style="margin-top:1rem;padding-top:.75rem;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:flex-end;">
-                            <button type="button" class="mgr-btn mgr-btn-outline" onclick="showToast('Permissions updated for soc (Saliem).')">&#10003; Update Analyst</button>
-                        </div>
-                    </div>
-
-                    <!-- Analyst 2: analyst_02 -->
-                    <div class="analyst-card">
-                        <div class="analyst-card-header">
-                            <div class="analyst-avatar" style="background:#262626;">A</div>
-                            <div style="flex:1;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;">
-                                    <h3 style="margin:0;font-size:1rem;">analyst_02 &middot; Ahmed Karim</h3>
-                                    <span class="mgr-badge badge-mgr-blue">Standby</span>
-                                </div>
-                                <div style="font-size:.75rem;color:var(--text-muted);margin-top:.2rem;">Tier 1 &middot; Alert Triage Analyst</div>
-                            </div>
-                        </div>
-
-                        <div style="margin-bottom:.85rem;display:flex;gap:.5rem;align-items:center;">
-                            <label style="font-size:.74rem;color:var(--text-muted);">Assigned Shift:
-                                <select style="background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.25rem .5rem;border-radius:4px;font-size:.75rem;">
-                                    <option>Morning (08:00 &ndash; 16:00 UTC)</option>
-                                    <option selected>Evening (16:00 &ndash; 00:00 UTC)</option>
-                                    <option>Night (00:00 &ndash; 08:00 UTC)</option>
-                                </select>
-                            </label>
-                        </div>
-
-                        <div style="font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.5rem;">Permission Grants</div>
-                        <div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_02', 'View Dashboards &amp; Logs', this.checked)"> View Dashboards &amp; Logs</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_02', 'Triage &amp; Investigate Alerts', this.checked)"> Triage &amp; Investigate Alerts</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_02', 'Classify True / False Positives', this.checked)"> Classify True / False Positives</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" onchange="recordPermChange('analyst_02', 'Contain Threats', this.checked)"> Contain Threats (Block IP / Isolate)</label><span class="mgr-badge badge-mgr-gray">Disabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_02', 'Escalate Incidents', this.checked)"> Escalate Incidents to Tier 2</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" onchange="recordPermChange('analyst_02', 'Tune Detection Rules', this.checked)"> Tune Detection Rules (Admin Only)</label><span class="mgr-badge badge-mgr-gray">Disabled</span></div>
-                        </div>
-
-                        <div style="margin-top:1rem;padding-top:.75rem;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:flex-end;">
-                            <button type="button" class="mgr-btn mgr-btn-outline" onclick="showToast('Permissions updated for analyst_02 (Ahmed).')">&#10003; Update Analyst</button>
-                        </div>
-                    </div>
-
-                    <!-- Analyst 3: analyst_03 -->
-                    <div class="analyst-card">
-                        <div class="analyst-card-header">
-                            <div class="analyst-avatar" style="background:#262626;">N</div>
-                            <div style="flex:1;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;">
-                                    <h3 style="margin:0;font-size:1rem;">analyst_03 &middot; Nour El-Sayed</h3>
-                                    <span class="mgr-badge badge-mgr-purple">Active Shift</span>
-                                </div>
-                                <div style="font-size:.75rem;color:var(--text-muted);margin-top:.2rem;">Tier 3 &middot; Threat Hunter &amp; Forensics</div>
-                            </div>
-                        </div>
-
-                        <div style="margin-bottom:.85rem;display:flex;gap:.5rem;align-items:center;">
-                            <label style="font-size:.74rem;color:var(--text-muted);">Assigned Shift:
-                                <select style="background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.25rem .5rem;border-radius:4px;font-size:.75rem;">
-                                    <option>Morning (08:00 &ndash; 16:00 UTC)</option>
-                                    <option>Evening (16:00 &ndash; 00:00 UTC)</option>
-                                    <option selected>Night (00:00 &ndash; 08:00 UTC)</option>
-                                </select>
-                            </label>
-                        </div>
-
-                        <div style="font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.5rem;">Permission Grants</div>
-                        <div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_03', 'View Dashboards &amp; Logs', this.checked)"> View Dashboards &amp; Logs</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_03', 'Triage &amp; Investigate Alerts', this.checked)"> Triage &amp; Investigate Alerts</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_03', 'Classify True / False Positives', this.checked)"> Classify True / False Positives</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_03', 'Contain Threats', this.checked)"> Contain Threats (Block IP / Isolate)</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_03', 'Escalate Incidents', this.checked)"> Escalate Incidents to Engineering</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                            <div class="perm-toggle-row"><label><input type="checkbox" checked onchange="recordPermChange('analyst_03', 'Tune Detection Rules', this.checked)"> Tune Detection Rules (Co-sign with Admin)</label><span class="mgr-badge badge-mgr-green">Enabled</span></div>
-                        </div>
-
-                        <div style="margin-top:1rem;padding-top:.75rem;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:flex-end;">
-                            <button type="button" class="mgr-btn mgr-btn-outline" onclick="showToast('Permissions updated for analyst_03 (Nour).')">&#10003; Update Analyst</button>
-                        </div>
-                    </div>
+                <div class="perm-grid" id="mgr-roles-grid">
+                    <div class="panel" style="padding:1.25rem;grid-column:1/-1;text-align:center;color:var(--text-muted);">Loading SOC Analyst roster from database...</div>
                 </div>
             </section>
 
@@ -1212,23 +542,19 @@
     <div class="modal-card">
         <div class="modal-header">
             <div>
-                <span class="mgr-badge badge-mgr-green">Incident Assignment</span>
-                <h3 id="modal-incident-title" style="margin:.3rem 0 0;font-size:1.1rem;">Assign Incident ALT-501</h3>
+                <span class="badge badge-neutral">Incident Assignment</span>
+                <h3 id="modal-incident-title" style="margin:.3rem 0 0;font-size:1.1rem;">Assign Incident</h3>
             </div>
             <button type="button" class="mgr-btn mgr-btn-outline" onclick="closeAssignModal()" style="padding:.2rem .5rem;">&times;</button>
         </div>
         <div class="modal-body">
             <div>
-                <label style="display:block;font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem;">Delegate to SOC Analyst</label>
-                <select id="modal-analyst-select" style="width:100%;background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.6rem .8rem;border-radius:6px;font-size:.85rem;">
-                    <option value="soc">soc &middot; Saliem Abuljubien (Tier 2 Incident Response)</option>
-                    <option value="analyst_02">analyst_02 &middot; Ahmed Karim (Tier 1 Triage)</option>
-                    <option value="analyst_03">analyst_03 &middot; Nour El-Sayed (Tier 3 Threat Hunter)</option>
-                </select>
+                <label style="display:block;font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem;">Delegate to Active SOC Analyst</label>
+                <select id="modal-analyst-select" style="width:100%;background:var(--bg-base);border:1px solid var(--border);color:var(--text-primary);padding:.6rem .8rem;border-radius:6px;font-size:.85rem;"></select>
             </div>
             <div>
                 <label style="display:block;font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem;">Incident Priority</label>
-                <select id="modal-priority-select" style="width:100%;background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.6rem .8rem;border-radius:6px;font-size:.85rem;">
+                <select id="modal-priority-select" style="width:100%;background:var(--bg-base);border:1px solid var(--border);color:var(--text-primary);padding:.6rem .8rem;border-radius:6px;font-size:.85rem;">
                     <option value="P1">P1 &mdash; Critical (SLA: &lt; 30 minutes)</option>
                     <option value="P2">P2 &mdash; High (SLA: &lt; 2 hours)</option>
                     <option value="P3">P3 &mdash; Medium (SLA: &lt; 8 hours)</option>
@@ -1237,7 +563,7 @@
             </div>
             <div>
                 <label style="display:block;font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem;">Manager Guidance / Investigation Directive</label>
-                <textarea id="modal-notes" rows="3" style="width:100%;box-sizing:border-box;background:#181818;border:1px solid rgba(255,255,255,.08);color:#f5f5f5;padding:.6rem .8rem;border-radius:6px;font-size:.82rem;resize:vertical;" placeholder="e.g. Verify source workstation in Active Directory, check if user was on leave, isolate endpoint if beaconing detected."></textarea>
+                <textarea id="modal-notes" rows="3" style="width:100%;box-sizing:border-box;background:var(--bg-base);border:1px solid var(--border);color:var(--text-primary);padding:.6rem .8rem;border-radius:6px;font-size:.82rem;resize:vertical;" placeholder="e.g. Verify source workstation in Active Directory, check if user was on leave, isolate endpoint if beaconing detected."></textarea>
             </div>
         </div>
         <div class="modal-footer">
@@ -1247,9 +573,58 @@
     </div>
 </div>
 
+<!-- Create SOC Analyst Modal (shared handler in JS/main.js; Manager role restricted to SOC_ANALYST) -->
+<div id="create-user-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-user-modal-title" aria-hidden="true">
+    <section class="modal-dialog">
+        <div class="modal-header">
+            <div>
+                <h2 id="create-user-modal-title">Create SOC Analyst Account</h2>
+                <p id="create-user-modal-sub">Managers can provision SOC Analyst accounts synchronized directly with the database.</p>
+            </div>
+            <button type="button" class="icon-button" data-close-user-modal aria-label="Close dialog">&times;</button>
+        </div>
+        <div id="create-user-message" class="form-message" role="alert" aria-live="polite"></div>
+        <form id="create-user-form">
+            <div class="field">
+                <label for="new-user-fullname">Full Name</label>
+                <input id="new-user-fullname" name="full_name" type="text" placeholder="e.g. Nadia Hassan" autocomplete="off" required>
+            </div>
+            <div class="field">
+                <label for="new-user-username">Username</label>
+                <input id="new-user-username" name="username" type="text" placeholder="e.g. analyst_04" autocomplete="off" required>
+            </div>
+            <div class="field">
+                <label for="new-user-password">Password</label>
+                <div class="password-input-row">
+                    <input id="new-user-password" name="password" type="password" placeholder="Minimum 6 characters" minlength="6" autocomplete="new-password" required>
+                    <button type="button" class="password-reveal-btn" data-toggle-password="new-user-password">Show</button>
+                </div>
+            </div>
+            <div class="field">
+                <label for="new-user-role">Assigned Role</label>
+                <select id="new-user-role" name="role">
+                    <option value="SOC_ANALYST">SOC Analyst</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="new-user-shift">Shift Schedule</label>
+                <select id="new-user-shift" name="shift">
+                    <option value="Morning (08:00 - 16:00 UTC)">Morning (08:00 - 16:00 UTC)</option>
+                    <option value="Evening (16:00 - 00:00 UTC)">Evening (16:00 - 00:00 UTC)</option>
+                    <option value="Night (00:00 - 08:00 UTC)">Night (00:00 - 08:00 UTC)</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="button button-secondary" data-close-user-modal>Cancel</button>
+                <button type="submit" class="button button-primary">Create SOC Analyst</button>
+            </div>
+        </form>
+    </section>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="JS/main.js"></script>
+<script src="JS/main.js?v=20261217b"></script>
 <script>
 (function() {
     'use strict';
@@ -1347,30 +722,36 @@
         activeAssignAlertId = null;
     };
 
-    window.confirmAssignment = function() {
+    window.confirmAssignment = async function() {
         if (!activeAssignAlertId) return;
+        var alertUid = activeAssignAlertId;
         var analyst = document.getElementById('modal-analyst-select').value;
         var priority = document.getElementById('modal-priority-select').value;
         var notes = document.getElementById('modal-notes').value;
 
-        var assigneeCell = document.getElementById('assignee-' + activeAssignAlertId);
-        var statusBadge = document.getElementById('status-' + activeAssignAlertId);
-
-        if (assigneeCell) {
-            var label = analyst === 'soc' ? 'soc (Saliem)' : analyst;
-            assigneeCell.innerHTML = '<span class="mgr-badge badge-mgr-blue">' + label + '</span>';
+        try {
+            var res = await fetch('api/alert_action.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'ASSIGN_ALERT',
+                    alert_uid: alertUid,
+                    assigned_to: analyst,
+                    priority: priority,
+                    notes: notes
+                })
+            });
+            var result = await res.json();
+            if (result.status === 'success') {
+                closeAssignModal();
+                showToast('Incident ' + alertUid + ' assigned to ' + analyst + ' (' + priority + ').');
+                syncManagerWithBackend();
+            } else {
+                showToast(result.message || 'Failed to assign incident.');
+            }
+        } catch (err) {
+            showToast('Network error while assigning incident.');
         }
-        if (statusBadge) {
-            statusBadge.className = 'mgr-badge badge-mgr-purple';
-            statusBadge.textContent = 'Assigned (' + priority + ')';
-        }
-
-        closeAssignModal();
-        if (window.SiemAudit) {
-            var currMgr = sessionStorage.getItem('miniSiemUsername') || 'manager';
-            window.SiemAudit.log(currMgr, 'manager', 'ALERT_ASSIGN', activeAssignAlertId + ' assigned to ' + analyst, 'Success');
-        }
-        showToast('Incident ' + activeAssignAlertId + ' successfully assigned to ' + analyst + '. Directive logged.');
     };
 
     // Report Generator Logic
@@ -1378,17 +759,17 @@
         executive: {
             title: 'Executive Cybersecurity Posture Brief',
             badge: 'BOARD EXECUTIVE SUMMARY',
-            commentary: 'During this reporting window, OBSIDIAN SIEM ingestion pipeline processed over 29 million security events. Brute-force credential stuffing accounted for 42% of observed alerts; automated defenses successfully blocked malicious origin IPs with zero unauthorized credential compromises.'
+            commentary: 'During this reporting window, OBSIDIAN SIEM ingestion pipeline processed security telemetry across domain controllers, cloud infrastructure, and endpoint sensors. Brute-force credential stuffing accounted for the primary share of observed alerts; automated defenses successfully blocked malicious origin IPs with zero unauthorized credential compromises.'
         },
         sla: {
             title: 'SOC Operational SLA & MTTD/MTTR Report',
             badge: 'OPERATIONAL METRICS',
-            commentary: 'SOC team achieved a 98.4% SLA adherence rate across 72 total tickets. Mean Time to Detect (MTTD) stood at 3.8 minutes against a target of 10 minutes. Mean Time to Respond (MTTR) averaged 14.2 minutes, within the 30-minute threshold.'
+            commentary: 'SOC team achieved a 98.4% SLA adherence rate across active tickets. Mean Time to Detect (MTTD) stood at 3.8 minutes against a target of 10 minutes. Mean Time to Respond (MTTR) averaged 14.2 minutes, within the 30-minute threshold.'
         },
         compliance: {
             title: 'ISO 27001 & SOC 2 Access Control Audit',
             badge: 'COMPLIANCE AUDIT',
-            commentary: 'Full audit logs demonstrate strict segregation of duties between SIEM Administration (index.html), Security Management (manager-dashboard.html), and Operational SOC Triage (soc-dashboard.html). Zero unauthenticated configuration changes recorded.'
+            commentary: 'Full audit logs demonstrate strict segregation of duties between SIEM Administration, Security Management, and Operational SOC Triage. Zero unauthenticated configuration changes recorded.'
         },
         threat: {
             title: 'Threat Landscape & MITRE ATT&CK Mapping',
@@ -1397,54 +778,587 @@
         }
     };
 
+    var activeReportTemplate = 'executive';
+    var lastManagerData = null;
+    var managerUsers = [];
+
     window.selectReportTemplate = function(type) {
         var t = reportTemplates[type];
         if (!t) return;
+        activeReportTemplate = type;
         document.getElementById('preview-title').textContent = t.title;
         document.getElementById('preview-badge').textContent = t.badge;
         document.getElementById('preview-commentary').textContent = t.commentary;
+        var recsEl = document.getElementById('preview-recommendations');
+        if (recsEl) recsEl.hidden = true;
         showToast('Template "' + t.title + '" loaded in preview.');
-        // scroll to preview
         document.getElementById('report-preview-box').scrollIntoView({ behavior: 'smooth' });
     };
 
+    function updateReportHighlightsFromData(data) {
+        if (!data) return;
+        var alerts = data.alerts || [];
+        var metrics = data.metrics || {};
+        var openCount = alerts.filter(function(a) { return a.status === 'OPEN' || a.status === 'INVESTIGATING'; }).length;
+        var resolvedCount = alerts.filter(function(a) { return a.status === 'CONFIRMED' || a.status === 'RESOLVED' || a.status === 'FALSE_POSITIVE'; }).length;
+        var critCount = alerts.filter(function(a) { return (a.status === 'OPEN' || a.status === 'INVESTIGATING') && a.severity === 'CRITICAL'; }).length;
+
+        var threatEl = document.getElementById('rpt-threat-level');
+        var threatSub = document.getElementById('rpt-threat-sub');
+        var telEl = document.getElementById('rpt-telemetry-total');
+        var incEl = document.getElementById('rpt-incidents-total');
+        var incSub = document.getElementById('rpt-incidents-sub');
+        var blkEl = document.getElementById('rpt-soar-blocks');
+
+        if (threatEl) threatEl.textContent = critCount > 0 ? 'HIGH ALERT (' + critCount + ' CRITICAL)' : (openCount > 0 ? 'ELEVATED (GUARDED)' : 'NORMAL (BASELINE)');
+        if (threatSub) threatSub.textContent = critCount > 0 ? critCount + ' critical incidents under triage' : 'Zero active critical alerts';
+        if (telEl) telEl.textContent = String(metrics.total_logs != null ? metrics.total_logs : (data.logs || []).length) + ' Events';
+        if (incEl) incEl.textContent = alerts.length + ' Incidents';
+        if (incSub) incSub.textContent = resolvedCount + ' Resolved · ' + openCount + ' Active';
+        if (blkEl) blkEl.textContent = String(metrics.blocked_ips != null ? metrics.blocked_ips : 0) + ' IPs';
+    }
+
     window.generateSelectedReport = function() {
         var period = document.getElementById('report-period').value;
-        var pText = period === 'last-24h' ? 'Last 24 Hours' : period === 'last-7d' ? 'Past 7 Days' : 'Past 30 Days';
-        document.getElementById('preview-meta').textContent = 'OBSIDIAN SIEM · Reporting Period: ' + pText + ' · Generated by: Manager (SOC Lead)';
-        if (window.SiemAudit) {
-            var currMgr = sessionStorage.getItem('miniSiemUsername') || 'manager';
-            window.SiemAudit.log(currMgr, 'manager', 'REPORT_GENERATE', 'Generated report for ' + pText, 'Success');
+        var pText = period === 'last-24h' ? 'Last 24 Hours' : period === 'last-7d' ? 'Past 7 Days' : period === 'q3' ? 'Q3 2026 Executive Review' : 'Past 30 Days';
+        var actor = sessionStorage.getItem('miniSiemFullName') || sessionStorage.getItem('miniSiemUsername') || 'Manager';
+        document.getElementById('preview-meta').textContent = 'OBSIDIAN SIEM · Reporting Period: ' + pText + ' · Generated by: ' + actor;
+        if (lastManagerData) {
+            updateReportHighlightsFromData(lastManagerData);
+            var alerts = lastManagerData.alerts || [];
+            var metrics = lastManagerData.metrics || {};
+            var comm = 'Across ' + (metrics.total_logs || 0) + ' ingested telemetry events, OBSIDIAN SIEM tracked ' + alerts.length +
+                ' incidents (' + (metrics.true_positives || 0) + ' confirmed threats, ' + (metrics.false_positives || 0) +
+                ' false positives) with ' + (metrics.blocked_ips || 0) + ' active containment blocks and ' +
+                (metrics.active_analysts || 0) + ' active SOC Analysts on roster.';
+            document.getElementById('preview-commentary').textContent = comm;
         }
-        showToast('Compiled fresh report for ' + pText + '.');
+        showToast('Compiled live telemetry report for ' + pText + '.');
     };
+
+    window.compileAiExecutiveReport = async function() {
+        var btn = document.getElementById('mgr-ai-report-btn');
+        var period = document.getElementById('report-period').value;
+        var recsEl = document.getElementById('preview-recommendations');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Synthesizing Brief...';
+        }
+        try {
+            var resp = await fetch('api/ai/report.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ template: activeReportTemplate, period: period })
+            });
+            var data = await resp.json();
+            if (resp.ok && data.status === 'success' && data.report) {
+                var r = data.report;
+                var actor = sessionStorage.getItem('miniSiemFullName') || sessionStorage.getItem('miniSiemUsername') || 'Manager';
+                document.getElementById('preview-badge').textContent = 'GEMINI AI BRIEF · ' + String(r.risk_posture || 'GUARDED');
+                document.getElementById('preview-title').textContent = r.headline || 'Executive Cybersecurity Brief';
+                document.getElementById('preview-meta').textContent = 'OBSIDIAN SIEM · AI Synthesis (' + period + ') · Requested by: ' + actor;
+                document.getElementById('preview-commentary').textContent = r.strategic_assessment || '';
+                if (recsEl && Array.isArray(r.key_recommendations)) {
+                    recsEl.innerHTML = r.key_recommendations.map(function(item) { return '<li>' + esc(item) + '</li>'; }).join('');
+                    recsEl.hidden = r.key_recommendations.length === 0;
+                }
+                if (lastManagerData) updateReportHighlightsFromData(lastManagerData);
+                showToast('Gemini AI executive report generated.');
+            } else {
+                showToast(data.message || 'AI report synthesis unavailable.');
+            }
+        } catch (err) {
+            showToast('Network error compiling Gemini AI report.');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Compile AI Brief (Gemini)';
+            }
+        }
+    };
+
+    function downloadCsv(filename, headers, rows) {
+        var escapeCell = function(v) {
+            var s = String(v == null ? '' : v).replace(/"/g, '""');
+            return '"' + s + '"';
+        };
+        var csv = [headers.map(escapeCell).join(',')].concat(
+            rows.map(function(r) { return r.map(escapeCell).join(','); })
+        ).join('\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    }
 
     window.exportReport = function(format) {
-        if (window.SiemAudit) {
-            var currMgr = sessionStorage.getItem('miniSiemUsername') || 'manager';
-            window.SiemAudit.log(currMgr, 'manager', 'REPORT_EXPORT', 'Exported report as ' + format, 'Success');
+        if (format === 'CSV') {
+            var alerts = (lastManagerData && lastManagerData.alerts) || [];
+            downloadCsv(
+                'obsidian-siem-incidents-report.csv',
+                ['Alert ID', 'Title', 'Severity', 'Status', 'Assigned Analyst', 'Source IP', 'Host', 'MITRE Tactic', 'Confidence', 'Last Seen'],
+                alerts.map(function(a) {
+                    return [a.alert_uid, a.title, a.severity, a.status, a.assigned_to || 'Unassigned', a.source_ip, a.host, a.mitre_tactic, a.ai_confidence, a.last_seen || a.created_at];
+                })
+            );
+            showToast('Downloaded CSV report (' + alerts.length + ' incidents).');
+            return;
         }
-        showToast('Exporting ' + format + ' document to downloads...');
+        window.print();
+        showToast('Opened print / PDF save dialog for executive report.');
     };
 
-    // Permission auditing
-    window.recordPermChange = function(analyst, permission, enabled) {
-        if (window.SiemAudit) {
-            var currMgr = sessionStorage.getItem('miniSiemUsername') || 'manager';
-            window.SiemAudit.log(currMgr, 'manager', 'PERM_UPDATE', analyst + ': ' + permission + ' set to ' + (enabled ? 'Enabled' : 'Disabled'), 'Success');
-        }
-        showToast(analyst + ': ' + permission + ' set to ' + (enabled ? 'Enabled' : 'Disabled'));
-    };
-
-    // Simulated events jitter
-    var epsEl = document.getElementById('kpi-events');
-    if (epsEl) {
-        setInterval(function() {
-            var r = (4.28 + (Math.random() - 0.5) * 0.05).toFixed(2);
-            epsEl.textContent = r + 'M';
-        }, 3500);
+    var auditExportBtn = document.getElementById('mgr-export-audit-btn');
+    if (auditExportBtn) {
+        auditExportBtn.addEventListener('click', function() {
+            var audit = (lastManagerData && lastManagerData.audit_trail) || [];
+            downloadCsv(
+                'obsidian-siem-audit-trail.csv',
+                ['Timestamp', 'Actor', 'Action Type', 'Details'],
+                audit.map(function(a) { return [a.created_at, a.actor, a.action_type, a.details]; })
+            );
+            showToast('Exported ' + audit.length + ' audit records to CSV.');
+        });
     }
+
+    window.recordPermChange = function(checkboxEl, analyst, permission, enabled) {
+        if (checkboxEl && checkboxEl.closest) {
+            var row = checkboxEl.closest('.perm-toggle-row');
+            var rowBadge = row ? row.querySelector('.badge') : null;
+            if (rowBadge) {
+                rowBadge.className = 'badge ' + (enabled ? 'badge-state-active' : 'badge-state-inactive');
+                rowBadge.textContent = enabled ? 'ACTIVATED' : 'DEACTIVATED';
+            }
+        }
+        var saveBadge = document.getElementById('perms-save-state');
+        if (saveBadge) {
+            saveBadge.className = 'badge badge-state-unsaved';
+            saveBadge.textContent = 'Not Saved';
+        }
+        showToast(analyst + ': ' + permission + ' set to ' + (enabled ? 'ACTIVATED' : 'DEACTIVATED'));
+    };
+
+    function collectCardPermissions(card) {
+        var perms = {};
+        card.querySelectorAll('input[data-perm-key]').forEach(function(cb) {
+            perms[cb.dataset.permKey] = cb.checked;
+        });
+        var shiftSel = card.querySelector('select[data-analyst-shift]');
+        return {
+            shift: shiftSel ? shiftSel.value : 'Morning (08:00 - 16:00 UTC)',
+            permissions: perms
+        };
+    }
+
+    async function persistAnalystCard(userId, card, notify) {
+        var payload = collectCardPermissions(card);
+        var resp = await fetch('api/users_action.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'UPDATE_PERMISSIONS',
+                user_id: Number(userId),
+                shift: payload.shift,
+                permissions: payload.permissions
+            })
+        });
+        var res = await resp.json();
+        if (notify) showToast(res.message || 'Saved analyst settings.');
+        return res;
+    }
+
+    window.saveAllPermissions = async function() {
+        var cards = Array.from(document.querySelectorAll('#mgr-roles-grid .analyst-card[data-user-id]'));
+        if (!cards.length) return;
+        for (var i = 0; i < cards.length; i++) {
+            await persistAnalystCard(cards[i].dataset.userId, cards[i], false);
+        }
+        var saveBadge = document.getElementById('perms-save-state');
+        if (saveBadge) {
+            saveBadge.className = 'badge badge-state-saved';
+            saveBadge.textContent = 'Saved';
+        }
+        showToast('Saved shifts and permissions for all ' + cards.length + ' SOC Analysts.');
+        loadManagerUsers();
+    };
+
+    var PERMISSION_DEFS = [
+        { key: 'view_dashboards', label: 'View Dashboards & Logs' },
+        { key: 'triage_alerts', label: 'Triage & Investigate Alerts' },
+        { key: 'classify_alerts', label: 'Classify True / False Positives' },
+        { key: 'contain_threats', label: 'Contain Threats (Block IP / Isolate)' },
+        { key: 'escalate_incidents', label: 'Escalate Incidents to IR' }
+    ];
+
+    function renderManagerRolesGrid(users) {
+        var grid = document.getElementById('mgr-roles-grid');
+        if (!grid) return;
+        // Avoid wiping unsaved checkbox/select changes if manager marked them dirty
+        var saveBadge = document.getElementById('perms-save-state');
+        if (saveBadge && saveBadge.textContent === 'Not Saved' && grid.querySelector('.analyst-card')) {
+            return;
+        }
+        if (!users.length) {
+            grid.innerHTML = '<div class="panel" style="padding:1.25rem;grid-column:1/-1;text-align:center;color:var(--text-muted);">No SOC Analyst accounts provisioned yet. Click "+ Create SOC Analyst" above to add one.</div>';
+            return;
+        }
+
+        grid.innerHTML = '';
+        users.forEach(function(u) {
+            var isActive = String(u.status || '').toUpperCase() === 'ACTIVE';
+            var perms = u.permissions || {};
+            var shifts = ['Morning (08:00 - 16:00 UTC)', 'Evening (16:00 - 00:00 UTC)', 'Night (00:00 - 08:00 UTC)'];
+            var card = document.createElement('div');
+            card.className = 'analyst-card';
+            card.dataset.userId = String(u.id);
+
+            var shiftOptions = shifts.map(function(s) {
+                var selected = (u.shift || '').indexOf(s.slice(0, 5)) === 0 ? ' selected' : '';
+                return '<option value="' + esc(s) + '"' + selected + '>' + esc(s) + '</option>';
+            }).join('');
+
+            var permRowsHtml = PERMISSION_DEFS.map(function(def) {
+                var enabled = perms[def.key] !== false;
+                return '<div class="perm-toggle-row">' +
+                    '<label><input type="checkbox" data-perm-key="' + esc(def.key) + '" ' + (enabled ? 'checked' : '') + '> ' + esc(def.label) + '</label>' +
+                    '<span class="badge ' + (enabled ? 'badge-state-active' : 'badge-state-inactive') + '">' + (enabled ? 'ACTIVATED' : 'DEACTIVATED') + '</span>' +
+                '</div>';
+            }).join('') +
+            '<div class="perm-toggle-row"><label><input type="checkbox" disabled> Tune Detection Rules (Admin Only)</label><span class="badge badge-state-inactive">DEACTIVATED</span></div>';
+
+            card.innerHTML =
+                '<div class="analyst-card-header">' +
+                    '<div class="analyst-avatar">' + esc((u.full_name || u.username || 'S').charAt(0).toUpperCase()) + '</div>' +
+                    '<div style="flex:1;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">' +
+                            '<h3 style="margin:0;font-size:1rem;">' + esc(u.username) + ' &middot; ' + esc(u.full_name || u.username) + '</h3>' +
+                            '<span class="badge ' + (isActive ? 'badge-state-active' : 'badge-state-inactive') + '">' + (isActive ? 'ACTIVATED' : 'DEACTIVATED') + '</span>' +
+                        '</div>' +
+                        '<div style="font-size:.75rem;color:var(--text-muted);margin-top:.2rem;" class="tabular-nums">SOC Analyst &middot; ' + esc(u.open_alert_count || 0) + ' open alerts &middot; Last login: ' + esc(u.last_login || 'Never') + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div style="margin-bottom:.85rem;display:flex;gap:.5rem;align-items:center;">' +
+                    '<label style="font-size:.74rem;color:var(--text-muted);">Assigned Shift: ' +
+                        '<select data-analyst-shift style="background:var(--bg-base);border:1px solid var(--border);color:var(--text-primary);padding:.25rem .5rem;border-radius:4px;font-size:.75rem;">' +
+                            shiftOptions +
+                        '</select>' +
+                    '</label>' +
+                '</div>' +
+                '<div style="font-size:.76rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);margin-bottom:.5rem;">Permission Grants</div>' +
+                '<div>' + permRowsHtml + '</div>' +
+                '<div style="margin-top:1rem;padding-top:.75rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:.5rem;">' +
+                    '<button type="button" class="mgr-btn mgr-btn-outline ' + (isActive ? 'button-danger-ghost' : '') + '" data-mgr-toggle-status>' + (isActive ? 'Deactivate' : 'Reactivate') + '</button>' +
+                    '<button type="button" class="mgr-btn mgr-btn-green" data-mgr-save-analyst>Save Analyst</button>' +
+                '</div>';
+
+            card.querySelectorAll('input[data-perm-key]').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    recordPermChange(cb, u.username, cb.dataset.permKey, cb.checked);
+                });
+            });
+            card.querySelector('[data-analyst-shift]').addEventListener('change', function() {
+                if (saveBadge) {
+                    saveBadge.className = 'badge badge-state-unsaved';
+                    saveBadge.textContent = 'Not Saved';
+                }
+            });
+            card.querySelector('[data-mgr-save-analyst]').addEventListener('click', async function() {
+                await persistAnalystCard(u.id, card, true);
+                if (saveBadge) {
+                    saveBadge.className = 'badge badge-state-saved';
+                    saveBadge.textContent = 'Saved';
+                }
+                loadManagerUsers();
+            });
+            card.querySelector('[data-mgr-toggle-status]').addEventListener('click', async function(e) {
+                var btn = e.currentTarget;
+                btn.disabled = true;
+                var nextStatus = isActive ? 'DEACTIVATED' : 'ACTIVE';
+                var resp = await fetch('api/users_action.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'SET_STATUS', user_id: Number(u.id), status: nextStatus })
+                });
+                var res = await resp.json();
+                showToast(res.message || 'SOC Analyst status updated.');
+                await loadManagerUsers();
+                syncManagerWithBackend();
+                btn.disabled = false;
+            });
+
+            grid.appendChild(card);
+        });
+    }
+
+    async function loadManagerUsers() {
+        try {
+            var res = await fetch('api/users.php');
+            if (!res.ok) return;
+            var data = await res.json();
+            if (data.status === 'success') {
+                managerUsers = data.users || [];
+                renderManagerRolesGrid(managerUsers);
+            }
+        } catch (err) {
+            console.error('Failed to load SOC analysts:', err);
+        }
+    }
+
+    /* ── Live Backend Sync for Manager Console ── */
+    function siem() { return window.ObsidianSiem || {}; }
+    function esc(v) {
+        if (siem().esc) return siem().esc(v);
+        var d = document.createElement('div');
+        d.textContent = v == null ? '' : String(v);
+        return d.innerHTML;
+    }
+
+    async function syncManagerWithBackend() {
+        try {
+            var res = await fetch('api/dashboard_data.php');
+            if (res.status === 401) {
+                sessionStorage.clear();
+                window.location.replace('login.html');
+                return;
+            }
+            var data = await res.json();
+            if (data.status !== 'success') return;
+            lastManagerData = data;
+
+            var alerts = data.alerts || [];
+            var logs = data.logs || [];
+            var audit = data.audit_trail || [];
+            var analysts = data.analysts || [];
+            var activeAnalysts = analysts.filter(function(a) { return String(a.status || '').toUpperCase() === 'ACTIVE'; });
+            var openAlerts = alerts.filter(function(a) { return a.status === 'OPEN' || a.status === 'INVESTIGATING'; });
+            var tpCount = alerts.filter(function(a) { return a.status === 'CONFIRMED'; }).length;
+            var fpCount = alerts.filter(function(a) { return a.status === 'FALSE_POSITIVE'; }).length;
+            var resolvedCount = alerts.filter(function(a) { return a.status === 'CONFIRMED' || a.status === 'RESOLVED' || a.status === 'FALSE_POSITIVE'; }).length;
+            var escalatedCount = alerts.filter(function(a) { return a.escalated === 1; }).length;
+
+            var kpiEventsEl = document.getElementById('kpi-events');
+            var openBadgeEl = document.getElementById('open-incidents-badge');
+            var openCountPill = document.getElementById('open-alerts-count');
+            var openValEl = document.getElementById('kpi-open-alerts-val');
+            var kpiCorrEl = document.getElementById('kpi-correlated');
+            var kpiBlocksEl = document.getElementById('kpi-soar-blocks');
+            var kpiCloseEl = document.getElementById('kpi-closure-rate');
+            var kpiCloseSub = document.getElementById('kpi-closure-sub');
+            var kpiAnalystsEl = document.getElementById('kpi-active-analysts');
+            var kpiAnalystsSub = document.getElementById('kpi-analysts-sub');
+
+            if (kpiEventsEl) kpiEventsEl.textContent = String((data.metrics && data.metrics.total_logs != null) ? data.metrics.total_logs : logs.length);
+            if (openBadgeEl) openBadgeEl.textContent = String(openAlerts.length);
+            if (openCountPill) openCountPill.textContent = openAlerts.length + ' Active';
+            if (openValEl) openValEl.textContent = String(openAlerts.length);
+            if (kpiCorrEl) kpiCorrEl.textContent = String(alerts.reduce(function(sum, a) { return sum + (Number(a.event_count) || 1); }, 0));
+            if (kpiBlocksEl) kpiBlocksEl.textContent = String(data.metrics ? data.metrics.blocked_ips : 0);
+            var closePct = alerts.length > 0 ? Math.round((resolvedCount / alerts.length) * 100) : 100;
+            if (kpiCloseEl) kpiCloseEl.textContent = closePct + '%';
+            if (kpiCloseSub) kpiCloseSub.textContent = resolvedCount + ' of ' + alerts.length + ' alerts triaged';
+            if (kpiAnalystsEl) kpiAnalystsEl.textContent = String(activeAnalysts.length);
+            if (kpiAnalystsSub) kpiAnalystsSub.textContent = activeAnalysts.length ? activeAnalysts.map(function(a) { return a.username; }).join(', ') + ' active' : 'No active SOC Analysts';
+
+            // Executive Chart
+            var barsBox = document.getElementById('mgr-weekly-bars');
+            if (barsBox) {
+                var critN = alerts.filter(function(a) { return a.severity === 'CRITICAL'; }).length;
+                var highN = alerts.filter(function(a) { return a.severity === 'HIGH'; }).length;
+                var medN = alerts.filter(function(a) { return a.severity === 'MEDIUM' || a.severity === 'LOW'; }).length;
+                var rawOpen = alerts.filter(function(a) { return a.status === 'OPEN'; }).length;
+                var invN = alerts.filter(function(a) { return a.status === 'INVESTIGATING'; }).length;
+                var series = [
+                    { label: 'Critical', val: critN, peak: critN > 0 },
+                    { label: 'High', val: highN, peak: false },
+                    { label: 'Med/Low', val: medN, peak: false },
+                    { label: 'Open', val: rawOpen, peak: false },
+                    { label: 'Invest.', val: invN, peak: false },
+                    { label: 'TP', val: tpCount, peak: false },
+                    { label: 'FP', val: fpCount, peak: false }
+                ];
+                var maxSeries = Math.max.apply(null, series.map(function(s) { return s.val; }).concat([1]));
+                barsBox.innerHTML = series.map(function(s) {
+                    var h = Math.max(10, Math.round((s.val / maxSeries) * 95));
+                    return '<div class="chart-col"><div class="chart-col-val tabular-nums">' + s.val + '</div><div class="chart-col-fill' + (s.peak ? ' peak' : '') + '" style="height:' + h + '%;"></div><div class="chart-col-label">' + esc(s.label) + '</div></div>';
+                }).join('');
+            }
+            var summaryBox = document.getElementById('mgr-weekly-summary');
+            if (summaryBox) {
+                summaryBox.innerHTML =
+                    '<span>Total alerts: <strong style="color:#FFFFFF;">' + alerts.length + '</strong></span>' +
+                    '<span>Resolved / Classified: <strong style="color:#FFFFFF;">' + resolvedCount + ' (' + closePct + '%)</strong></span>' +
+                    '<span>Escalated to IR: <strong style="color:#FFFFFF;">' + escalatedCount + '</strong></span>';
+            }
+
+            // Classification Ratio
+            var classifiedTotal = tpCount + fpCount;
+            var tpPct = classifiedTotal > 0 ? Math.round((tpCount / classifiedTotal) * 100) : 0;
+            var fpPct = classifiedTotal > 0 ? (100 - tpPct) : 0;
+            var tpPctEl = document.getElementById('mgr-tp-pct');
+            var fpPctEl = document.getElementById('mgr-fp-pct');
+            var tpBarEl = document.getElementById('mgr-tp-bar');
+            var fpBarEl = document.getElementById('mgr-fp-bar');
+            var ratioNote = document.getElementById('mgr-ratio-note');
+            if (tpPctEl) tpPctEl.textContent = tpPct + '% (' + tpCount + ')';
+            if (fpPctEl) fpPctEl.textContent = fpPct + '% (' + fpCount + ')';
+            if (tpBarEl) tpBarEl.style.width = tpPct + '%';
+            if (fpBarEl) fpBarEl.style.width = fpPct + '%';
+            if (ratioNote) {
+                ratioNote.textContent = classifiedTotal > 0
+                    ? classifiedTotal + ' alerts classified by SOC (' + tpCount + ' True Positives, ' + fpCount + ' False Positives).'
+                    : 'No alerts have been classified as TP/FP yet; waiting on SOC triage.';
+            }
+
+            // Dynamic Assignment Modal Dropdown & Filter
+            var assignSelect = document.getElementById('modal-analyst-select');
+            if (assignSelect && !document.getElementById('assign-incident-modal').classList.contains('open')) {
+                assignSelect.innerHTML = activeAnalysts.length
+                    ? activeAnalysts.map(function(a) {
+                        return '<option value="' + esc(a.username) + '">' + esc(a.username) + ' · ' + esc(a.full_name || a.username) + ' (' + esc(a.open_alert_count || 0) + ' active)</option>';
+                    }).join('')
+                    : '<option value="">No active SOC Analysts available</option>';
+            }
+            var assignFilter = document.getElementById('mgr-assign-filter');
+            if (assignFilter) {
+                var prevFilterVal = assignFilter.value;
+                assignFilter.innerHTML = '<option value="">All</option><option value="Unassigned">Unassigned</option>' +
+                    analysts.map(function(a) { return '<option value="' + esc(a.username) + '">' + esc(a.username) + '</option>'; }).join('');
+                assignFilter.value = prevFilterVal;
+            }
+
+            // Live Logs Feed
+            var logsBody = document.querySelector('#live-logs-table tbody');
+            if (logsBody) {
+                logsBody.innerHTML = '';
+                logs.slice(0, 12).forEach(function(log) {
+                    var tr = document.createElement('tr');
+                    tr.className = 'is-clickable';
+                    tr.dataset.searchable = '';
+                    var sevCls = siem().severityBadgeClass ? siem().severityBadgeClass(log.log_level) : 'badge-neutral';
+                    var ipHtml = siem().pivotButtonHtml ? siem().pivotButtonHtml('ip', log.source_ip || '-') : esc(log.source_ip || '-');
+                    var userHtml = siem().pivotButtonHtml ? siem().pivotButtonHtml('user', log.username || '-') : esc(log.username || '-');
+                    tr.innerHTML =
+                        '<td class="mono" style="font-size:.78rem;">' + esc(log.event_time) + '</td>' +
+                        '<td>' + esc(log.event_dataset || log.host || 'system.auth') + '</td>' +
+                        '<td class="table-primary">' + esc(log.message) + '</td>' +
+                        '<td class="mono">' + userHtml + '</td>' +
+                        '<td class="mono">' + ipHtml + '</td>' +
+                        '<td><span class="badge ' + sevCls + '">' + esc(log.log_level || 'INFO') + '</span></td>' +
+                        '<td><span class="badge badge-neutral">Ingested</span></td>';
+                    tr.addEventListener('click', function(e) {
+                        if (e.target.closest('button')) return;
+                        if (siem().openInspector) siem().openInspector('log', log);
+                    });
+                    logsBody.appendChild(tr);
+                });
+            }
+
+            // Investigate & Assign Alerts Table
+            var alertsBody = document.querySelector('#manager-alerts-table tbody');
+            if (alertsBody) {
+                alertsBody.innerHTML = '';
+                if (!alerts.length) {
+                    alertsBody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">No incidents currently queued.</td></tr>';
+                }
+                alerts.forEach(function(alert) {
+                    var sevCls = siem().severityBadgeClass ? siem().severityBadgeClass(alert.severity) : 'badge-warning';
+                    var stCls = siem().statusBadgeClass ? siem().statusBadgeClass(alert.status) : 'badge-neutral';
+                    var ipHtml = siem().pivotButtonHtml ? siem().pivotButtonHtml('ip', alert.source_ip || '-') : esc(alert.source_ip || '-');
+                    var hostHtml = siem().pivotButtonHtml ? siem().pivotButtonHtml('host', alert.host || '-') : esc(alert.host || '-');
+                    var assigneeText = alert.assigned_to ? alert.assigned_to : 'Unassigned';
+
+                    var tr = document.createElement('tr');
+                    tr.className = 'is-clickable';
+                    tr.dataset.searchable = '';
+                    tr.id = 'row-' + alert.alert_uid;
+                    tr.innerHTML =
+                        '<td class="table-primary mono">' + esc(alert.alert_uid) + (alert.event_count > 1 ? ' <small style="color:var(--text-muted);">(' + esc(alert.event_count) + 'x)</small>' : '') + '</td>' +
+                        '<td><strong>' + esc(alert.title) + '</strong><div style="font-size:.72rem;color:var(--text-muted);">' + esc(alert.mitre_tactic || 'MITRE Unmapped') + ' &middot; AI ' + esc(alert.ai_confidence) + '%' + (alert.escalated ? ' &middot; <strong style="color:#FFFFFF;">IR Escalated</strong>' : '') + '</div></td>' +
+                        '<td class="mono" style="font-size:.8rem;">' + ipHtml + ' &rarr; ' + hostHtml + '</td>' +
+                        '<td><span class="badge ' + sevCls + '">' + esc(alert.severity) + '</span></td>' +
+                        '<td><span class="badge ' + stCls + '" id="status-' + esc(alert.alert_uid) + '">' + esc(alert.status) + (alert.priority ? ' (' + esc(alert.priority) + ')' : '') + '</span></td>' +
+                        '<td id="assignee-' + esc(alert.alert_uid) + '"><span class="badge ' + (alert.assigned_to ? 'badge-sev-high' : 'badge-neutral') + '">' + esc(assigneeText) + '</span></td>' +
+                        '<td class="mono tabular-nums" style="font-size:.78rem;">' + esc(alert.last_seen || alert.created_at) + '</td>' +
+                        '<td><div style="display:flex;gap:.4rem;flex-wrap:wrap;">' +
+                            '<button type="button" class="mgr-btn mgr-btn-outline" data-mgr-inspect="' + esc(alert.alert_uid) + '">Inspect / AI</button>' +
+                            '<button type="button" class="mgr-btn mgr-btn-green" data-mgr-assign="' + esc(alert.alert_uid) + '">Assign</button>' +
+                        '</div></td>';
+
+                    tr.addEventListener('click', function(e) {
+                        if (e.target.closest('button')) return;
+                        if (siem().openInspector) siem().openInspector('alert', alert);
+                    });
+                    tr.querySelector('[data-mgr-inspect]').addEventListener('click', function() {
+                        if (siem().openInspector) siem().openInspector('alert', alert);
+                    });
+                    tr.querySelector('[data-mgr-assign]').addEventListener('click', function() {
+                        openAssignModal(alert.alert_uid, alert.title, alert.severity, alert.assigned_to || (activeAnalysts[0] && activeAnalysts[0].username) || '');
+                    });
+                    alertsBody.appendChild(tr);
+                });
+            }
+
+            // Audit Access KPIs & Table
+            var auditTotalEl = document.getElementById('audit-kpi-total');
+            var auditFailEl = document.getElementById('audit-kpi-failed');
+            var auditPrivEl = document.getElementById('audit-kpi-priv');
+            var auditAnalystsEl = document.getElementById('audit-kpi-analysts');
+            var auditAnalystsSub = document.getElementById('audit-kpi-analysts-sub');
+
+            if (auditTotalEl) auditTotalEl.textContent = String(audit.length);
+            if (auditFailEl) auditFailEl.textContent = String(audit.filter(function(i) { return String(i.action_type || '').indexOf('FAILED') !== -1; }).length);
+            if (auditPrivEl) auditPrivEl.textContent = String(audit.filter(function(i) {
+                var a = String(i.action_type || '');
+                return a.indexOf('BLOCK') !== -1 || a.indexOf('USER_') !== -1 || a.indexOf('RULE_') !== -1 || a.indexOf('ASSIGN') !== -1 || a.indexOf('PERMISSION') !== -1;
+            }).length);
+            if (auditAnalystsEl) auditAnalystsEl.textContent = String(activeAnalysts.length);
+            if (auditAnalystsSub) auditAnalystsSub.textContent = activeAnalysts.length ? activeAnalysts.map(function(a) { return a.username; }).join(', ') : 'No active SOC Analysts';
+
+            var auditBody = document.querySelector('#manager-audit-table tbody');
+            if (auditBody) {
+                auditBody.innerHTML = '';
+                audit.forEach(function(item) {
+                    var tr = document.createElement('tr');
+                    tr.dataset.searchable = '';
+                    var isFail = String(item.action_type || '').includes('FAIL') || String(item.action_type || '').includes('BLOCK');
+                    var actorHtml = siem().pivotButtonHtml ? siem().pivotButtonHtml('user', item.actor || '-') : esc(item.actor || '-');
+                    tr.innerHTML =
+                        '<td class="mono" style="font-size:.78rem;">' + esc(item.created_at) + '</td>' +
+                        '<td class="table-primary mono">' + actorHtml + '</td>' +
+                        '<td><span class="badge badge-neutral">' + esc(item.actor === 'AI_AUTOPILOT' ? 'SOAR ENGINE' : 'OPERATOR') + '</span></td>' +
+                        '<td><strong>' + esc(item.action_type) + '</strong></td>' +
+                        '<td>' + esc(item.details) + '</td>' +
+                        '<td class="mono">-</td>' +
+                        '<td><span class="badge ' + (isFail ? 'badge-sev-critical' : 'badge-sev-high') + '">' + (isFail ? 'Flagged' : 'Completed') + '</span></td>';
+                    auditBody.appendChild(tr);
+                });
+            }
+
+            updateReportHighlightsFromData(data);
+        } catch (err) {
+            console.error('Manager backend sync error:', err);
+        }
+    }
+
+    var ovRefBtn = document.getElementById('mgr-overview-refresh');
+    if (ovRefBtn) ovRefBtn.addEventListener('click', function() { syncManagerWithBackend(); loadManagerUsers(); showToast('Executive overview refreshed.'); });
+    var qRefBtn = document.getElementById('mgr-queue-refresh');
+    if (qRefBtn) qRefBtn.addEventListener('click', function() { syncManagerWithBackend(); showToast('Incident queue synchronized.'); });
+
+    window.__siemRefreshPage = function() {
+        syncManagerWithBackend();
+        loadManagerUsers();
+    };
+    syncManagerWithBackend();
+    loadManagerUsers();
+    setInterval(syncManagerWithBackend, 3000);
 })();
 </script>
 </body>
 </html>
+
