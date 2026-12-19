@@ -546,7 +546,6 @@ const db = {
   nextAuditId: 5,
 };
 
-// In-memory sessions Map<sessionId, { userId, createdAt }>
 const sessions = new Map();
 
 function appendAudit(actor, action_type, details) {
@@ -617,9 +616,6 @@ function upsertBlockedIp(ip, reason, blockedBy, ttlMin) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Cookie / Session Helpers
-// ---------------------------------------------------------------------------
 function parseCookies(header) {
   const result = {};
   if (!header) return result;
@@ -898,7 +894,6 @@ async function ingestLogs(entries) {
         }
       }
 
-      // Cooldown deduplication
       const cooldownCutoffMs = Date.now() - cooldownSec * 1000;
       const existingOpen = [...db.alerts]
         .reverse()
@@ -934,7 +929,6 @@ async function ingestLogs(entries) {
         continue;
       }
 
-      // New alert + Auto-assign + Guarded SOAR block
       const alertUid = `ALT-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
       const confidence = rule.severity === "CRITICAL" ? 96 : rule.severity === "HIGH" ? 88 : 75;
       const actionTags = [];
@@ -1035,7 +1029,6 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "10mb" }));
 
-// Auth routes
 app.post("/api/login.php", async (req, res) => {
   const username = String(req.body?.username ?? "").trim();
   const password = String(req.body?.password ?? "");
@@ -1170,7 +1163,6 @@ app.post("/api/change_password.php", async (req, res) => {
   return res.json({ status: "success", message: "Password updated successfully." });
 });
 
-// Dashboard telemetry
 app.get("/api/dashboard_data.php", (req, res) => {
   const actor = requireActiveSession(req, res);
   if (!actor) return;
@@ -1243,7 +1235,6 @@ app.get("/api/dashboard_data.php", (req, res) => {
   });
 });
 
-// Alert & IP actions
 app.post("/api/alert_action.php", (req, res) => {
   const sessionUser = requireActiveSession(req, res);
   if (!sessionUser) return;
@@ -1340,7 +1331,6 @@ app.post("/api/alert_action.php", (req, res) => {
   return res.status(400).json({ status: "error", message: "Unsupported action." });
 });
 
-// Automation settings
 app.post("/api/automation_settings.php", (req, res) => {
   const actor = requireActiveSession(req, res);
   if (!actor) return;
@@ -1386,7 +1376,6 @@ app.post("/api/automation_settings.php", (req, res) => {
   });
 });
 
-// User governance
 const ROLE_ORDER = { ADMIN: 0, MANAGER: 1, SOC_ANALYST: 2, ANALYST: 2 };
 
 app.get("/api/users.php", (req, res) => {
@@ -1599,7 +1588,6 @@ app.post("/api/users_action.php", (req, res) => {
   return res.status(400).json({ status: "error", message: "Unsupported user management action." });
 });
 
-// Detection rule tuning
 app.post("/api/rules_action.php", (req, res) => {
   const actor = requireActiveSession(req, res);
   if (!actor) return;
@@ -1637,7 +1625,6 @@ app.post("/api/rules_action.php", (req, res) => {
   return res.json({ status: "success", message: `Saved configuration for "${rule.rule_name}".` });
 });
 
-// Incident reports
 app.post("/api/reports_action.php", (req, res) => {
   const actor = requireActiveSession(req, res);
   if (!actor) return;
@@ -1669,7 +1656,6 @@ app.post("/api/reports_action.php", (req, res) => {
   return res.json({ status: "success", message: "Incident report saved to database." });
 });
 
-// Log ingestion
 app.post("/api/ingest.php", async (req, res) => {
   let authorized = false;
   const active = getActiveSessionUser(req);
@@ -1700,7 +1686,6 @@ app.post("/api/ingest.php", async (req, res) => {
   return res.json(result);
 });
 
-// Attack simulator
 app.all("/api/simulate_attack.php", async (req, res) => {
   const actor = requireActiveSession(req, res);
   if (!actor) return;
@@ -1769,7 +1754,6 @@ app.all("/api/simulate_attack.php", async (req, res) => {
   return res.json(result);
 });
 
-// Gemini AI endpoints
 app.post("/api/ai/query.php", async (req, res) => {
   const actor = requireActiveSession(req, res);
   if (!actor) return;
@@ -1875,12 +1859,10 @@ app.post("/api/ai/report.php", async (req, res) => {
   }
 });
 
-// Unknown API routes
 app.all("/api/*", (_req, res) => {
   res.status(404).json({ status: "error", message: "API endpoint not found." });
 });
 
-// Static assets & allowed HTML pages (never expose server source, configs, or SQL files)
 const ALLOWED_HTML = new Set([
   "index.html",
   "login.html",
