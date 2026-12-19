@@ -35,7 +35,8 @@ final class LogIngestionEngine
     }
 
     /**
-     * Verifies X-API-Key against data_sources or SIEM_INGEST_API_KEY env var.
+     * Verifies X-API-Key against SIEM_INGEST_API_KEY env var or active data_sources
+     * using constant-time comparison.
      */
     public function verifyApiKey(string $apiKey): bool
     {
@@ -49,11 +50,13 @@ final class LogIngestionEngine
             return true;
         }
 
-        $stmt = $this->pdo->prepare("SELECT id FROM data_sources WHERE api_key = ? AND status = 'ACTIVE' LIMIT 1");
-        $stmt->execute([$apiKey]);
-        if ($src = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $this->pdo->prepare('UPDATE data_sources SET last_seen = NOW() WHERE id = ?')->execute([(int)$src['id']]);
-            return true;
+        $rows = $this->pdo->query("SELECT id, api_key FROM data_sources WHERE status = 'ACTIVE'")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as $src) {
+            $storedKey = (string)($src['api_key'] ?? '');
+            if ($storedKey !== '' && hash_equals($storedKey, $apiKey)) {
+                $this->pdo->prepare('UPDATE data_sources SET last_seen = NOW() WHERE id = ?')->execute([(int)$src['id']]);
+                return true;
+            }
         }
         return false;
     }
@@ -140,7 +143,7 @@ final class LogIngestionEngine
         $aiAutoTriage  = ($settings['ai_auto_triage_enabled'] ?? '1') !== '0';
         $safeAllowlist = (string)($settings['safe_allowlist_ips'] ?? '');
 
-        $entries     = isset($payload[0]) ? $payload : [$payload];
+        $entries     = array_is_list($payload) ? $payload : [$payload];
         $insertLog   = $this->pdo->prepare(
             'INSERT INTO security_logs (host, source_ip, username, event_dataset, log_level, message, raw_json) VALUES (?, ?, ?, ?, ?, ?, ?)'
         );

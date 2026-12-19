@@ -1,13 +1,15 @@
 <?php
-header("Content-Type: application/json; charset=UTF-8");
-require_once __DIR__ . "/../config/db.php";
-require_once __DIR__ . "/_helpers.php";
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=UTF-8');
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/_helpers.php';
 
 $actor = requireActiveSession($pdo);
 requireRole($actor, ['ADMIN', 'MANAGER']);
 $actorRole = $actor['role'];
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     $rows = $pdo->query(
         "SELECT u.id, u.username, u.full_name, u.email, u.role, u.status, u.shift, u.permissions_json, u.last_login, u.created_at,
                 (SELECT COUNT(*) FROM alerts a WHERE a.assigned_to = u.username AND a.status IN ('OPEN','INVESTIGATING')) AS open_alert_count
@@ -45,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     ]);
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $data     = readJsonBody();
     $username = trim((string)($data['username'] ?? ''));
     $password = (string)($data['password'] ?? '');

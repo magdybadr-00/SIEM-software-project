@@ -1,7 +1,26 @@
+# Deny direct web access to internal directories and sensitive files
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|classes|database|docs|tests)/ - [F,L,NC]
+    RewriteRule ^api/_helpers\.php$ - [F,L,NC]
+    RewriteRule (^|/)\. - [F,L]
+</IfModule>
+
+<FilesMatch "^(\.env|\.env\.example|\.gitignore|.*\.sql|README\.md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
 <IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
     <FilesMatch "\.(html|css|js)$">
-        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
-        Header set Pragma "no-cache"
-        Header set Expires "0"
+        Header set Cache-Control "no-cache, must-revalidate"
     </FilesMatch>
 </IfModule>

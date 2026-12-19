@@ -132,6 +132,12 @@ final class AlertManager
             return ['code' => 400, 'body' => ['status' => 'error', 'message' => 'Alert UID is required.']];
         }
 
+        $find = $this->pdo->prepare('SELECT id FROM alerts WHERE alert_uid = ? LIMIT 1');
+        $find->execute([$uid]);
+        if (!$find->fetch()) {
+            return ['code' => 404, 'body' => ['status' => 'error', 'message' => "Alert {$uid} not found."]];
+        }
+
         $this->alertId    = $uid;
         $this->actionType = 'ESCALATE_ALERT';
 
@@ -168,10 +174,20 @@ final class AlertManager
     {
         $uid        = trim($uid);
         $assignedTo = trim($assignedTo);
-        $chk        = $this->pdo->prepare("SELECT username FROM users WHERE username = ? AND status = 'ACTIVE' LIMIT 1");
+        if ($uid === '') {
+            return ['code' => 400, 'body' => ['status' => 'error', 'message' => 'Alert UID is required.']];
+        }
+
+        $chk = $this->pdo->prepare("SELECT username FROM users WHERE username = ? AND status = 'ACTIVE' LIMIT 1");
         $chk->execute([$assignedTo]);
         if (!$chk->fetch()) {
             return ['code' => 404, 'body' => ['status' => 'error', 'message' => "Active assignee \"{$assignedTo}\" not found."]];
+        }
+
+        $find = $this->pdo->prepare('SELECT id FROM alerts WHERE alert_uid = ? LIMIT 1');
+        $find->execute([$uid]);
+        if (!$find->fetch()) {
+            return ['code' => 404, 'body' => ['status' => 'error', 'message' => "Alert {$uid} not found."]];
         }
 
         $this->alertId    = $uid;

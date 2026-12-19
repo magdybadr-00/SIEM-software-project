@@ -1,9 +1,11 @@
 <?php
-header("Content-Type: application/json; charset=UTF-8");
-require_once __DIR__ . "/../config/db.php";
-require_once __DIR__ . "/_helpers.php";
+declare(strict_types=1);
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+header('Content-Type: application/json; charset=UTF-8');
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/_helpers.php';
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     jsonResponse(405, ['status' => 'error', 'message' => 'Method not allowed.']);
 }
 

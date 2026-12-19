@@ -34,16 +34,43 @@ function parseUserPermissions(?string $json, string $role = 'SOC_ANALYST'): arra
     if ($json) {
         $decoded = json_decode($json, true);
         if (is_array($decoded)) {
-            $perms = array_merge($perms, $decoded);
+            foreach (DEFAULT_ANALYST_PERMS as $k => $_default) {
+                if (array_key_exists($k, $decoded) && is_bool($decoded[$k])) {
+                    $perms[$k] = $decoded[$k];
+                }
+            }
         }
     }
     return $perms;
 }
 
 /**
+ * Verifies same-origin header on cookie-authenticated mutating requests when Origin is present.
+ */
+function verifySameOrigin(): void {
+    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    if (!in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+        return;
+    }
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin === '') {
+        return;
+    }
+    $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+    $originPort = parse_url($origin, PHP_URL_PORT);
+    $originAuthority = $originPort ? "{$originHost}:{$originPort}" : $originHost;
+    $expectedHost = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? ''))[0]));
+
+    if ($expectedHost !== '' && $originAuthority !== $expectedHost && $originHost !== $expectedHost) {
+        jsonResponse(403, ['status' => 'error', 'message' => 'Cross-origin request rejected.']);
+    }
+}
+
+/**
  * Validates PHP session AND checks live DB status so deactivated users are kicked out immediately.
  */
 function requireActiveSession(PDO $pdo): array {
+    verifySameOrigin();
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
