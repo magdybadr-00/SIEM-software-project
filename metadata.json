@@ -1,6 +1,0 @@
-{
-  "name": "OBSIDIAN SIEM",
-  "description": "Security Information and Event Management (SIEM) console for monitoring logs, triaging alerts, managing blocked IPs, and role-based SOC operations.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
